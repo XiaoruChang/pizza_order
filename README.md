@@ -4,6 +4,21 @@
 
 顾客登录后可选择披萨类型、尺寸、配料和数量。每单最多添加 20 个条目，每个条目的数量为 1 至 99。确认前会显示各条目的单价和订单总价。输入 `0` 可以取消，输入结束同样会取消。金额统一用整数分计算。
 
+### 在 VS Code 中运行点餐演示
+
+在项目根目录的 PowerShell 终端编译并运行。
+
+```powershell
+$demoExe = Join-Path $env:TEMP 'pizza-order-demo.exe'
+$receipt = Join-Path $env:TEMP ('pizza-receipt-' + [guid]::NewGuid().ToString('N') + '.csv')
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order.c examples/order_demo.c -o $demoExe
+if ($LASTEXITCODE -eq 0) { & $demoExe $receipt }
+```
+
+可依次输入 `1`、`2`、`3`、`2`、`2`、`1`，每次按回车。这会选两份 12 英寸玛格丽特薄底披萨，总价为 58.00。确认后用 `Get-Content -LiteralPath $receipt` 查看订单明细。
+
+演示每次运行以 100.00 的示例余额开始，成功结算时把一笔订单和结算后的余额写入新的收据文件。每次运行请使用新的收据路径。正式顾客账户和订单历史通过下述接口接入。
+
 ### 模块接入
 
 顾客菜单调用 `order_run(stdin, stdout, account_id, &services)`。`OrderServices` 需要提供下单期间有效的菜单选项和两个回调。
