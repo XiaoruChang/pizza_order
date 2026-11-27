@@ -122,6 +122,8 @@ static void test_success(void)
 {
     Fixture fixture = {.balance_cents = 4150};
     assert(run_script(&fixture, "1\n1\n1\n2\n1\n2\n2\n2\n1\n2\n1\n",
+                      "2 x Thin and Crispy / 12 inch / Hawaiian @ 12.00 each | Subtotal: 24.00\n"
+                      "1 x Hand Tossed / 16 inch / Margherita @ 17.50 each | Subtotal: 17.50\n"
                       "Total: 41.50\n1 Confirm and pay, 0 Cancel: "
                       "Order saved. Confirmation: 42\n") == ORDER_FLOW_SAVED);
     assert(fixture.quote_calls == 2);

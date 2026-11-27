@@ -141,6 +141,8 @@ static void print_order(FILE *output, const OrderFlowCart *order,
                 option_label(services->sizes, item->size_id),
                 option_label(services->toppings, item->topping_id));
         print_amount(output, item->unit_price_cents);
+        fputs(" each | Subtotal: ", output);
+        print_amount(output, item->unit_price_cents * item->quantity);
         fputc('\n', output);
     }
     fputs("Total: ", output);

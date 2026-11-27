@@ -2,7 +2,7 @@
 
 ## Customer ordering and checkout
 
-The ordering module lets a customer select a pizza crust, size, topping, and quantity. Each order supports up to 20 items, with 1 to 99 pizzas per item. The customer sees the unit prices and total before confirming. Enter `0` at any prompt to cancel. End of input also cancels the order. The module stores and calculates money in integer cents.
+The ordering module lets a customer select a pizza crust, size, topping, and quantity. Each order supports up to 20 items, with 1 to 99 pizzas per item. The customer sees the unit price and subtotal for each line, followed by the order total. Enter `0` at any prompt to cancel. End of input also cancels the order. The module stores and calculates money in integer cents.
 
 ### Run the ordering demo in VS Code
 
@@ -68,3 +68,15 @@ if ($LASTEXITCODE -eq 0) { & $orderTest }
 ```
 
 The expected result is `All 7 order test groups passed.` The tests cover multi-item totals, invalid input and retries at each step, cancellation, end of input, insufficient funds, price changes, save failures, amount overflow, empty menus, and the order size limit.
+
+### Run receipt failure tests
+
+These tests inject a write failure after the receipt file has been opened and a separate failure when closing it. Both cases check that checkout leaves the balance and confirmation ID unchanged and removes the incomplete receipt.
+
+```powershell
+$failureTest = Join-Path $env:TEMP 'pizza-receipt-tests.exe'
+$writePath = Join-Path $env:TEMP ('pizza-write-' + [guid]::NewGuid() + '.csv')
+$closePath = Join-Path $env:TEMP ('pizza-close-' + [guid]::NewGuid() + '.csv')
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order_demo.c -o $failureTest
+if ($LASTEXITCODE -eq 0) { & $failureTest $writePath $closePath }
+```

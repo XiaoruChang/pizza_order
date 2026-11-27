@@ -5,6 +5,7 @@
 #include "order_flow.h"
 
 #include <inttypes.h>
+#include <stdbool.h>
 
 #ifdef _WIN32
 #include <fcntl.h>
@@ -72,11 +73,32 @@ static FILE *open_new_receipt(const char *path)
 #endif
 }
 
+static bool write_receipt(FILE *receipt, const OrderFlowCart *order,
+                          int64_t remaining_balance)
+{
+    if (fputs("order_id,account_id,total_cents,balance_after_cents\n", receipt) == EOF ||
+        fprintf(receipt, "1,%" PRIu64 ",%" PRId64 ",%" PRId64 "\n",
+                order->account_id, order->total_cents, remaining_balance) < 0 ||
+        fputs("pizza,size,topping,quantity,unit_price_cents\n", receipt) == EOF) {
+        return false;
+    }
+
+    for (size_t i = 0; i < order->item_count; ++i) {
+        const OrderFlowItem *item = &order->items[i];
+        if (fprintf(receipt, "%s,%s,%s,%u,%" PRId64 "\n",
+                    pizzas[item->pizza_id - 1].label, sizes[item->size_id - 1].label,
+                    toppings[item->topping_id - 1].label, item->quantity,
+                    item->unit_price_cents) < 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static OrderFlowResult demo_checkout(void *context, const OrderFlowCart *order,
-                                 uint64_t *confirmation_id)
+                                     uint64_t *confirmation_id)
 {
     DemoAccount *account = context;
-
     if (account->balance_cents < order->total_cents) {
         return ORDER_FLOW_INSUFFICIENT_BALANCE;
     }
@@ -88,29 +110,18 @@ static OrderFlowResult demo_checkout(void *context, const OrderFlowCart *order,
         return ORDER_FLOW_CHECKOUT_FAILED;
     }
 
-    fprintf(receipt, "order_id,account_id,total_cents,balance_after_cents\n");
-    fprintf(receipt, "1,%" PRIu64 ",%" PRId64 ",%" PRId64 "\n",
-            order->account_id, order->total_cents,
-            account->balance_cents - order->total_cents);
-    fputs("pizza,size,topping,quantity,unit_price_cents\n", receipt);
-    for (size_t i = 0; i < order->item_count; ++i) {
-        const OrderFlowItem *item = &order->items[i];
-        fprintf(receipt, "%s,%s,%s,%u,%" PRId64 "\n",
-                pizzas[item->pizza_id - 1].label, sizes[item->size_id - 1].label,
-                toppings[item->topping_id - 1].label, item->quantity,
-                item->unit_price_cents);
-    }
-
-    int write_failed = ferror(receipt);
-    int close_failed = fclose(receipt);
-    if (write_failed || close_failed == EOF) {
+    int64_t remaining_balance = account->balance_cents - order->total_cents;
+    bool written = write_receipt(receipt, order, remaining_balance);
+    /* Closing flushes buffered data and may fail after successful writes. */
+    int close_result = fclose(receipt);
+    if (!written || close_result == EOF) {
         if (remove(account->receipt_path) != 0) {
             perror(account->receipt_path);
         }
         return ORDER_FLOW_CHECKOUT_FAILED;
     }
 
-    account->balance_cents -= order->total_cents;
+    account->balance_cents = remaining_balance;
     *confirmation_id = 1;
     return ORDER_FLOW_SAVED;
 }
