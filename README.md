@@ -1,1 +1,26 @@
 # pizza_order
+
+## 点餐与下单
+
+顾客登录后可选择披萨类型、尺寸、配料和数量。每单最多添加 20 个条目，每个条目的数量为 1 至 99。确认前会显示各条目的单价和订单总价。输入 `0` 可以取消，输入结束同样会取消。金额统一用整数分计算。
+
+### 模块接入
+
+顾客菜单调用 `order_run(stdin, stdout, account_id, &services)`。`OrderServices` 需要提供下单期间有效的菜单选项和两个回调。
+
+- `quote` 通过菜单模块查询组合与单价。组合不可用时，顾客可以重新选择。
+- `checkout` 接收顾客编号、商品编号、数量、已确认单价和订单总额。正式接入时，回调须重新核对报价、检查余额，并在同一个事务中扣款和保存订单。成功时返回已保存的订单编号。余额不足、价格变化或保存失败时，应保留原余额且不产生订单。回调如需保留订单数据，应在返回前复制。
+
+当前仓库还没有正式菜单、登录、余额和订单存储实现。测试使用内存替身验证下单流程和回调行为，正式接入后需用实际存储重复验证结算和订单历史。
+
+### 在 VS Code 中运行测试
+
+在仓库根目录打开 PowerShell 终端。以下命令把测试程序编译到系统临时目录。
+
+```powershell
+$orderTest = Join-Path $env:TEMP "pizza-order-tests.exe"
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order.c tests/test_order.c -o $orderTest
+if ($LASTEXITCODE -eq 0) { & $orderTest }
+```
+
+预期显示 `All 6 order test groups passed.`。测试覆盖多种商品合计、输入校验与重试、主动取消和输入结束、余额不足、价格变化、保存失败、金额溢出、空菜单及购物车上限。
