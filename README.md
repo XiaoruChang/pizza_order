@@ -11,7 +11,7 @@ From the repository root, open a PowerShell terminal and run these commands.
 ```powershell
 $demoExe = Join-Path $env:TEMP 'pizza-order-demo.exe'
 $receipt = Join-Path $env:TEMP ('pizza-receipt-' + [guid]::NewGuid().ToString('N') + '.csv')
-gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order.c examples/order_demo.c -o $demoExe
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c examples/order_demo.c -o $demoExe
 if ($LASTEXITCODE -eq 0) { & $demoExe $receipt }
 ```
 
@@ -46,14 +46,16 @@ Each demo run starts with a sample balance of 100.00. A successful checkout writ
 
 For letters, decimals, signed numbers, out-of-range choices, and overlong input, the program displays the valid range and repeats the current prompt. Only a valid `1` at the confirmation prompt attempts checkout.
 
-### Integrate the ordering module
+### Standalone flow and team integration
 
-The customer menu calls `order_run(stdin, stdout, account_id, &services)` after login. `OrderServices` supplies menu options that remain valid throughout the call and two callbacks.
+The standalone demo calls `order_flow_run` with sample menu options and callbacks. The private `order_flow.h` types use 64-bit unsigned IDs and signed integer cents. The team API reserves `include/order.h` for its shared business types and functions.
 
 - `quote` looks up the selected combination and its unit price. If the combination is unavailable, the customer can choose again.
 - `checkout` receives the account ID, item IDs, quantities, confirmed unit prices, and order total. The integrated callback must revalidate the quoted prices, check the balance, and record the debit and order together. On success, it returns the saved order ID. Insufficient funds, a price change, or a save failure must leave the balance and order history unchanged. Copy any order data the callback needs to retain before returning.
 
-The demo provides a sample menu and a CSV receipt. The group still needs to connect the shared menu and customer account services, then verify the resulting debit and order history through the signed-in customer menu.
+The team adapter will bind `AppServices.place_order`. It will match the incoming account ID against the stored customer session, read menu options through `menu_list`, and build an order draft. It will display the quote from `order_quote` and call `order_submit` only after confirmation. A changed quote requires a new confirmation. The team's order implementation also supplies `order_get`, `order_export_sales`, and `order_sales_snapshot_free`.
+
+Implementing and linking these functions requires the team's canonical headers and the shared private storage transaction interface. The final integration check must verify that the order, the balance debit, and the next order ID are committed together and that an unsuccessful write preserves the previous state.
 
 ### Run module tests in VS Code
 
@@ -61,7 +63,7 @@ From the repository root, run the following in PowerShell. The test executable i
 
 ```powershell
 $orderTest = Join-Path $env:TEMP 'pizza-order-tests.exe'
-gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order.c tests/test_order.c -o $orderTest
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order.c -o $orderTest
 if ($LASTEXITCODE -eq 0) { & $orderTest }
 ```
 

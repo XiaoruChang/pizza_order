@@ -2,7 +2,7 @@
 #define __USE_MINGW_ANSI_STDIO 1
 #endif
 
-#include "order.h"
+#include "order_flow.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -73,7 +73,7 @@ static InputResult read_number(FILE *input, FILE *output, const char *prompt,
 }
 
 static InputResult choose_option(FILE *input, FILE *output, const char *title,
-                                 OrderOptions options, int *id)
+                                 OrderFlowOptions options, uint64_t *id)
 {
     int choice;
 
@@ -92,23 +92,23 @@ static InputResult choose_option(FILE *input, FILE *output, const char *title,
     return result;
 }
 
-static OrderResult stopped(FILE *output, InputResult result)
+static OrderFlowResult stopped(FILE *output, InputResult result)
 {
     if (result == INPUT_ERROR ||
         fputs("Order cancelled.\n", output) == EOF || fflush(output) == EOF) {
-        return ORDER_IO_FAILED;
+        return ORDER_FLOW_IO_FAILED;
     }
-    return ORDER_CANCELLED;
+    return ORDER_FLOW_CANCELLED;
 }
 
-static bool valid_options(OrderOptions options)
+static bool valid_options(OrderFlowOptions options)
 {
     if (options.count > INT_MAX ||
         (options.count > 0 && options.options == NULL)) {
         return false;
     }
     for (size_t i = 0; i < options.count; ++i) {
-        if (options.options[i].id <= 0 || options.options[i].label == NULL) {
+        if (options.options[i].id == 0 || options.options[i].label == NULL) {
             return false;
         }
     }
@@ -120,7 +120,7 @@ static void print_amount(FILE *output, int64_t cents)
     fprintf(output, "%" PRId64 ".%02" PRId64, cents / 100, cents % 100);
 }
 
-static const char *option_label(OrderOptions options, int id)
+static const char *option_label(OrderFlowOptions options, uint64_t id)
 {
     for (size_t i = 0; i < options.count; ++i) {
         if (options.options[i].id == id) {
@@ -130,12 +130,12 @@ static const char *option_label(OrderOptions options, int id)
     return "";
 }
 
-static void print_order(FILE *output, const Order *order,
-                        const OrderServices *services)
+static void print_order(FILE *output, const OrderFlowCart *order,
+                        const OrderFlowServices *services)
 {
     fputs("\nOrder summary\n", output);
     for (size_t i = 0; i < order->item_count; ++i) {
-        const OrderItem *item = &order->items[i];
+        const OrderFlowItem *item = &order->items[i];
         fprintf(output, "%u x %s / %s / %s @ ", item->quantity,
                 option_label(services->pizzas, item->pizza_id),
                 option_label(services->sizes, item->size_id),
@@ -148,27 +148,27 @@ static void print_order(FILE *output, const Order *order,
     fputc('\n', output);
 }
 
-static OrderResult checkout(FILE *output, const Order *order,
-                            const OrderServices *services)
+static OrderFlowResult checkout(FILE *output, const OrderFlowCart *order,
+                            const OrderFlowServices *services)
 {
-    int64_t confirmation_id = 0;
-    OrderResult result = services->checkout(services->context, order,
+    uint64_t confirmation_id = 0;
+    OrderFlowResult result = services->checkout(services->context, order,
                                             &confirmation_id);
     switch (result) {
-    case ORDER_SAVED:
-        fprintf(output, "Order saved. Confirmation: %" PRId64 "\n",
+    case ORDER_FLOW_SAVED:
+        fprintf(output, "Order saved. Confirmation: %" PRIu64 "\n",
                 confirmation_id);
         break;
-    case ORDER_INSUFFICIENT_BALANCE:
+    case ORDER_FLOW_INSUFFICIENT_BALANCE:
         fputs("Insufficient balance. Order was not placed.\n", output);
         break;
-    case ORDER_PRICE_CHANGED:
+    case ORDER_FLOW_PRICE_CHANGED:
         fputs("Prices changed. Start a new order to review the new prices.\n",
               output);
         break;
     default:
         fputs("Checkout failed. Order was not placed.\n", output);
-        result = ORDER_CHECKOUT_FAILED;
+        result = ORDER_FLOW_CHECKOUT_FAILED;
         break;
     }
     /* Preserve the checkout result even if the receipt cannot be printed. */
@@ -176,28 +176,28 @@ static OrderResult checkout(FILE *output, const Order *order,
     return result;
 }
 
-OrderResult order_run(FILE *input, FILE *output, int account_id,
-                      const OrderServices *services)
+OrderFlowResult order_flow_run(FILE *input, FILE *output, uint64_t account_id,
+                      const OrderFlowServices *services)
 {
-    Order order = {0};
+    OrderFlowCart order = {0};
     int choice;
     InputResult result;
 
-    if (input == NULL || output == NULL || account_id <= 0 ||
+    if (input == NULL || output == NULL || account_id == 0 ||
         services == NULL || services->quote == NULL ||
         services->checkout == NULL || !valid_options(services->pizzas) ||
         !valid_options(services->sizes) || !valid_options(services->toppings)) {
-        return ORDER_INVALID_ARGUMENT;
+        return ORDER_FLOW_INVALID_ARGUMENT;
     }
     if (services->pizzas.count == 0 || services->sizes.count == 0 ||
         services->toppings.count == 0) {
         fputs("The menu is currently unavailable.\n", output);
-        return ORDER_MENU_FAILED;
+        return ORDER_FLOW_MENU_FAILED;
     }
     order.account_id = account_id;
 
-    while (order.item_count < ORDER_MAX_ITEMS) {
-        OrderItem item = {.unit_price_cents = -1};
+    while (order.item_count < ORDER_FLOW_MAX_ITEMS) {
+        OrderFlowItem item = {.unit_price_cents = -1};
 
         result = choose_option(input, output, "Pizza", services->pizzas,
                                &item.pizza_id);
@@ -215,29 +215,29 @@ OrderResult order_run(FILE *input, FILE *output, int account_id,
             return stopped(output, result);
         }
         result = read_number(input, output, "Quantity (0 cancels): ",
-                             ORDER_MAX_QUANTITY, &choice);
+                             ORDER_FLOW_MAX_QUANTITY, &choice);
         if (result != INPUT_VALUE || choice == 0) {
             return stopped(output, result);
         }
         item.quantity = (unsigned int)choice;
 
-        OrderQuoteResult quote = services->quote(services->context,
+        OrderFlowQuoteResult quote = services->quote(services->context,
             item.pizza_id, item.size_id, item.topping_id, &item.unit_price_cents);
-        if (quote == ORDER_QUOTE_UNAVAILABLE) {
+        if (quote == ORDER_FLOW_QUOTE_UNAVAILABLE) {
             fputs("That combination is unavailable. Choose again.\n", output);
             continue;
         }
         /* Check the remaining total capacity before multiplying by quantity. */
-        if (quote != ORDER_QUOTE_OK || item.unit_price_cents < 0 ||
+        if (quote != ORDER_FLOW_QUOTE_OK || item.unit_price_cents < 0 ||
             item.unit_price_cents >
                 (INT64_MAX - order.total_cents) / item.quantity) {
             fputs("Unable to price this order.\n", output);
-            return ORDER_MENU_FAILED;
+            return ORDER_FLOW_MENU_FAILED;
         }
 
         order.items[order.item_count++] = item;
         order.total_cents += item.unit_price_cents * item.quantity;
-        if (order.item_count == ORDER_MAX_ITEMS) {
+        if (order.item_count == ORDER_FLOW_MAX_ITEMS) {
             break;
         }
         result = read_number(input, output,
@@ -253,7 +253,7 @@ OrderResult order_run(FILE *input, FILE *output, int account_id,
 
     print_order(output, &order, services);
     if (ferror(output)) {
-        return ORDER_IO_FAILED;
+        return ORDER_FLOW_IO_FAILED;
     }
     result = read_number(input, output, "1 Confirm and pay, 0 Cancel: ",
                          1, &choice);
