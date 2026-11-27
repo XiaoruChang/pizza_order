@@ -19,7 +19,10 @@ typedef struct {
     const char *receipt_path;
 } DemoAccount;
 
-static const OrderOption pizzas[] = {{1, "Thin and Crispy"}, {2, "Hand Tossed"}};
+static const OrderOption pizzas[] = {
+    {1, "Thin and Crispy"}, {2, "Hand Tossed"}, {3, "Pan Pizza"},
+    {4, "Whole Wheat"}, {5, "Cheese-Stuffed Crust"}
+};
 static const OrderOption sizes[] = {{1, "10 inch"}, {2, "12 inch"},
                                    {3, "14 inch"}, {4, "16 inch"}};
 static const OrderOption toppings[] = {{1, "Supreme"}, {2, "Hawaiian"},
@@ -28,11 +31,18 @@ static const OrderOption toppings[] = {{1, "Supreme"}, {2, "Hawaiian"},
 static OrderQuoteResult demo_quote(void *context, int pizza_id, int size_id,
                                    int topping_id, int64_t *price_cents)
 {
-    static const int pizza_cents[] = {2000, 2500};
+    static const int pizza_cents[] = {2000, 2500, 2800, 2700, 3200};
     static const int size_cents[] = {0, 500, 1000, 1500};
     static const int topping_cents[] = {800, 600, 400, 700};
     (void)context;
 
+    _Static_assert(ARRAY_COUNT(pizza_cents) == ARRAY_COUNT(pizzas),
+                   "Every crust needs a price");
+    if (pizza_id < 1 || pizza_id > (int)ARRAY_COUNT(pizza_cents) ||
+        size_id < 1 || size_id > (int)ARRAY_COUNT(size_cents) ||
+        topping_id < 1 || topping_id > (int)ARRAY_COUNT(topping_cents)) {
+        return ORDER_QUOTE_UNAVAILABLE;
+    }
     *price_cents = pizza_cents[pizza_id - 1] + size_cents[size_id - 1] +
                    topping_cents[topping_id - 1];
     return ORDER_QUOTE_OK;

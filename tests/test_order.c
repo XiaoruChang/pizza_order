@@ -159,6 +159,31 @@ static void test_retry(void)
     assert(fixture.saved_order.item_count == 1 && fixture.balance_cents == 1800);
 }
 
+static void test_malformed_input_at_each_prompt(void)
+{
+    static const char script[] =
+        "\nabc\n+1\n1\0junk\n  1  \n"
+        "1.0\n1\n"
+        "1 extra\n1\n"
+        "100\n-1\n1\n"
+        "3\n2\n"
+        "-0\n2\n1x\n1\n";
+    Fixture fixture = {.balance_cents = 1200};
+    OrderServices services = test_services(&fixture);
+    FILE *input = test_stream();
+    assert(fwrite(script, 1, sizeof(script) - 1, input) == sizeof(script) - 1);
+    assert(run(input, &services, "Invalid input.") == ORDER_SAVED);
+    assert(fclose(input) == 0);
+    assert(fixture.quote_calls == 1 && fixture.checkout_calls == 1);
+    assert(fixture.balance_cents == 0 && fixture.has_saved_order);
+
+    Fixture cancelled = {.balance_cents = 1200};
+    assert(run_script(&cancelled, "1\n1\n1\n1\n2\nnot a confirmation",
+                      "Order cancelled.") == ORDER_CANCELLED);
+    assert(cancelled.checkout_calls == 0 && !cancelled.has_saved_order);
+    assert(cancelled.balance_cents == 1200);
+}
+
 static void test_checkout_failures(void)
 {
     static const char script[] = "1\n1\n1\n1\n2\n1\n";
@@ -220,9 +245,10 @@ int main(void)
     test_success();
     test_cancel();
     test_retry();
+    test_malformed_input_at_each_prompt();
     test_checkout_failures();
     test_menu_failures();
     test_cart_limit();
-    puts("All 6 order test groups passed.");
+    puts("All 7 order test groups passed.");
     return 0;
 }

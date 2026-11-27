@@ -26,6 +26,7 @@ static InputResult read_number(FILE *input, FILE *output, const char *prompt,
         size_t length = 0;
         bool invalid = false;
         int ch;
+        const char *start;
         char *end;
         long number;
 
@@ -47,9 +48,13 @@ static InputResult read_number(FILE *input, FILE *output, const char *prompt,
         }
 
         line[length] = '\0';
+        start = line;
+        while (isspace((unsigned char)*start)) {
+            ++start;
+        }
         errno = 0;
-        number = strtol(line, &end, 10);
-        if (!invalid && end != line && errno == 0 &&
+        number = strtol(start, &end, 10);
+        if (!invalid && *start >= '0' && *start <= '9' && errno == 0 &&
             number >= 0 && number <= maximum) {
             while (isspace((unsigned char)*end)) {
                 ++end;
@@ -59,7 +64,7 @@ static InputResult read_number(FILE *input, FILE *output, const char *prompt,
                 return INPUT_VALUE;
             }
         }
-        if (fprintf(output, "Enter a whole number from 0 to %d.\n",
+        if (fprintf(output, "Invalid input. Enter digits for a number from 0 to %d.\n",
                     maximum) < 0) {
             return INPUT_ERROR;
         }
