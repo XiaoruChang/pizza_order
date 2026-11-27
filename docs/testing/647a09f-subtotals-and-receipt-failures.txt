@@ -1,0 +1,29 @@
+SOE103 Group Project - Order Subtotal and Receipt Failure Test Record
+Test date: 2026-11-27 (Asia/Shanghai)
+Scope: standalone ordering flow and CSV checkout demo
+Branch: dev/Ziang.Yin
+Commit: 647a09f5bdb7c488d7da8391d5cf5e6a3d3e3499
+Build: GCC C11 with -Wall -Wextra -Wpedantic -Werror
+
+01. Module regression
+All 7 order test groups passed.
+
+02. Review screen subtotal and successful checkout
+Expected subtotals: 58.00 and 31.00. Expected total: 89.00.
+2 x Thin and Crispy / 12 inch / Margherita @ 29.00 each | Subtotal: 58.00
+1 x Hand Tossed / 10 inch / Hawaiian @ 31.00 each | Subtotal: 31.00
+Total: 89.00
+Saved receipt:
+order_id,account_id,total_cents,balance_after_cents
+1,1,8900,1100
+pizza,size,topping,quantity,unit_price_cents
+Thin and Crispy,12 inch,Margherita,2,2900
+Hand Tossed,10 inch,Hawaiian,1,3100
+Result: PASS.
+
+03. Injected failures after opening a receipt
+Expected: checkout fails, the original balance and confirmation ID are preserved, and the incomplete file is removed.
+PASS: receipt write failure preserved the balance and confirmation ID and removed the file.
+PASS: receipt close failure preserved the balance and confirmation ID and removed the file.
+
+Overall result: PASS.

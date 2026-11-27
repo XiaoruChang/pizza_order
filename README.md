@@ -4,6 +4,16 @@
 
 The ordering module lets a customer select a pizza crust, size, topping, and quantity. Each order supports up to 20 items, with 1 to 99 pizzas per item. The customer sees the unit price and subtotal for each line, followed by the order total. Enter `0` at any prompt to cancel. End of input also cancels the order. The module stores and calculates money in integer cents.
 
+### Source and test files
+
+| File | Purpose |
+| --- | --- |
+| [order_flow.h](src/order_flow.h) | Standalone order types and the menu and checkout callback contracts |
+| [order_flow.c](src/order_flow.c) | Cart input, validation, pricing, order review, and confirmation |
+| [order_demo.c](examples/order_demo.c) | Runnable C entry point, sample prices and balance, and CSV checkout |
+| [test_order.c](tests/test_order.c) | Independent tests of the ordering flow |
+| [test_order_demo.c](tests/test_order_demo.c) | Tests of receipt write and close failures |
+
 ### Run the ordering demo in VS Code
 
 From the repository root, open a PowerShell terminal and run these commands.
@@ -80,3 +90,14 @@ $closePath = Join-Path $env:TEMP ('pizza-close-' + [guid]::NewGuid() + '.csv')
 gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order_demo.c -o $failureTest
 if ($LASTEXITCODE -eq 0) { & $failureTest $writePath $closePath }
 ```
+
+### Saved test records
+
+| Tested commit | Record | Coverage |
+| --- | --- | --- |
+| `647a09f` | [Numeric input and recovery](docs/testing/647a09f-numeric-input.txt) | 114 additional scenarios, including 96 invalid inputs across six prompts |
+| `647a09f` | [Subtotals and receipt failures](docs/testing/647a09f-subtotals-and-receipt-failures.txt) | Multi-line subtotals, a successful CSV checkout, and two injected file failures |
+| `1e44195` | [Shared API preparation regression](docs/testing/1e44195-shared-api-preparation-regression.txt) | 64-bit IDs, 140 menu combinations, and checkout after the standalone interface refactor |
+| `7037078` | [Baseline checkout](docs/testing/7037078-baseline-checkout.txt) | Confirmation, cancellation, quantity and cart limits, file errors, and the original 140-combination pricing run |
+
+These records cover the standalone ordering flow and demo. The shared account, order history, and storage transaction still require integration testing.
