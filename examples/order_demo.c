@@ -55,6 +55,7 @@ static OrderQuoteResult demo_quote(void *context, int pizza_id, int size_id,
 static FILE *open_new_receipt(const char *path)
 {
 #ifdef _WIN32
+    /* Legacy Windows C runtimes require the exclusive-create flag on the descriptor. */
     int fd = _open(path, _O_CREAT | _O_EXCL | _O_WRONLY | _O_TEXT,
                    _S_IREAD | _S_IWRITE);
     if (fd < 0) {

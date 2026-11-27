@@ -33,6 +33,7 @@ static InputResult read_number(FILE *input, FILE *output, const char *prompt,
         if (fputs(prompt, output) == EOF || fflush(output) == EOF) {
             return INPUT_ERROR;
         }
+        /* Consume the full line so invalid input cannot spill into the next prompt. */
         while ((ch = fgetc(input)) != '\n' && ch != EOF) {
             if (ch == '\0' || length == sizeof(line) - 1) {
                 invalid = true;
@@ -226,6 +227,7 @@ OrderResult order_run(FILE *input, FILE *output, int account_id,
             fputs("That combination is unavailable. Choose again.\n", output);
             continue;
         }
+        /* Check the remaining total capacity before multiplying by quantity. */
         if (quote != ORDER_QUOTE_OK || item.unit_price_cents < 0 ||
             item.unit_price_cents >
                 (INT64_MAX - order.total_cents) / item.quantity) {
