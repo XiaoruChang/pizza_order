@@ -1,0 +1,142 @@
+SOE103 Group Project - Extended Ordering and Numeric Input Test Record
+Test date: 2026-11-27 (Asia/Shanghai)
+Branch: dev/Ziang.Yin
+Commit: 647a09f5bdb7c488d7da8391d5cf5e6a3d3e3499
+Scope: standalone ordering module and CSV demo checkout.
+Platform: Microsoft Windows NT 10.0.26200.0
+Compiler: gcc.exe (x86_64-posix-sjlj-rev0, Built by MinGW-W64 project) 8.1.0
+
+01. Build and baseline regression
+Build flags: -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc
+All 7 order test groups passed.
+PASS: receipt write failure preserved the balance and confirmation ID and removed the file.
+PASS: receipt close failure preserved the balance and confirmation ID and removed the file.
+
+02. Prompt-by-prompt invalid numeric input
+Method: at each prompt, insert one invalid answer before the intended valid answer.
+Expected for every case: one invalid-input message with the correct range, then one 24.00 order with the original selections and 76.00 remaining.
+Case | Prompt | Input | Expected range | Actual
+N1 | Crust | '6' | 0 to 5. | Rejected once; one correct receipt; PASS
+N2 | Crust | '-1' | 0 to 5. | Rejected once; one correct receipt; PASS
+N3 | Crust | '-0' | 0 to 5. | Rejected once; one correct receipt; PASS
+N4 | Crust | '+1' | 0 to 5. | Rejected once; one correct receipt; PASS
+N5 | Crust | '1.0' | 0 to 5. | Rejected once; one correct receipt; PASS
+N6 | Crust | '1e0' | 0 to 5. | Rejected once; one correct receipt; PASS
+N7 | Crust | '0x1' | 0 to 5. | Rejected once; one correct receipt; PASS
+N8 | Crust | '1 0' | 0 to 5. | Rejected once; one correct receipt; PASS
+N9 | Crust | '2147483648' | 0 to 5. | Rejected once; one correct receipt; PASS
+N10 | Crust | '4294967296' | 0 to 5. | Rejected once; one correct receipt; PASS
+N11 | Crust | '18446744073709551615' | 0 to 5. | Rejected once; one correct receipt; PASS
+N12 | Crust | '18446744073709551616' | 0 to 5. | Rejected once; one correct receipt; PASS
+N13 | Crust | [4096 ASCII digits] | 0 to 5. | Rejected once; one correct receipt; PASS
+N14 | Crust | [empty line] | 0 to 5. | Rejected once; one correct receipt; PASS
+N15 | Crust | [Unicode U+FF11] | 0 to 5. | Rejected once; one correct receipt; PASS
+N16 | Crust | [Unicode U+0661] | 0 to 5. | Rejected once; one correct receipt; PASS
+N17 | Size | '5' | 0 to 4. | Rejected once; one correct receipt; PASS
+N18 | Size | '-1' | 0 to 4. | Rejected once; one correct receipt; PASS
+N19 | Size | '-0' | 0 to 4. | Rejected once; one correct receipt; PASS
+N20 | Size | '+1' | 0 to 4. | Rejected once; one correct receipt; PASS
+N21 | Size | '1.0' | 0 to 4. | Rejected once; one correct receipt; PASS
+N22 | Size | '1e0' | 0 to 4. | Rejected once; one correct receipt; PASS
+N23 | Size | '0x1' | 0 to 4. | Rejected once; one correct receipt; PASS
+N24 | Size | '1 0' | 0 to 4. | Rejected once; one correct receipt; PASS
+N25 | Size | '2147483648' | 0 to 4. | Rejected once; one correct receipt; PASS
+N26 | Size | '4294967296' | 0 to 4. | Rejected once; one correct receipt; PASS
+N27 | Size | '18446744073709551615' | 0 to 4. | Rejected once; one correct receipt; PASS
+N28 | Size | '18446744073709551616' | 0 to 4. | Rejected once; one correct receipt; PASS
+N29 | Size | [4096 ASCII digits] | 0 to 4. | Rejected once; one correct receipt; PASS
+N30 | Size | [empty line] | 0 to 4. | Rejected once; one correct receipt; PASS
+N31 | Size | [Unicode U+FF11] | 0 to 4. | Rejected once; one correct receipt; PASS
+N32 | Size | [Unicode U+0661] | 0 to 4. | Rejected once; one correct receipt; PASS
+N33 | Topping | '8' | 0 to 7. | Rejected once; one correct receipt; PASS
+N34 | Topping | '-1' | 0 to 7. | Rejected once; one correct receipt; PASS
+N35 | Topping | '-0' | 0 to 7. | Rejected once; one correct receipt; PASS
+N36 | Topping | '+1' | 0 to 7. | Rejected once; one correct receipt; PASS
+N37 | Topping | '1.0' | 0 to 7. | Rejected once; one correct receipt; PASS
+N38 | Topping | '1e0' | 0 to 7. | Rejected once; one correct receipt; PASS
+N39 | Topping | '0x1' | 0 to 7. | Rejected once; one correct receipt; PASS
+N40 | Topping | '1 0' | 0 to 7. | Rejected once; one correct receipt; PASS
+N41 | Topping | '2147483648' | 0 to 7. | Rejected once; one correct receipt; PASS
+N42 | Topping | '4294967296' | 0 to 7. | Rejected once; one correct receipt; PASS
+N43 | Topping | '18446744073709551615' | 0 to 7. | Rejected once; one correct receipt; PASS
+N44 | Topping | '18446744073709551616' | 0 to 7. | Rejected once; one correct receipt; PASS
+N45 | Topping | [4096 ASCII digits] | 0 to 7. | Rejected once; one correct receipt; PASS
+N46 | Topping | [empty line] | 0 to 7. | Rejected once; one correct receipt; PASS
+N47 | Topping | [Unicode U+FF11] | 0 to 7. | Rejected once; one correct receipt; PASS
+N48 | Topping | [Unicode U+0661] | 0 to 7. | Rejected once; one correct receipt; PASS
+N49 | Quantity | '100' | 0 to 99. | Rejected once; one correct receipt; PASS
+N50 | Quantity | '-1' | 0 to 99. | Rejected once; one correct receipt; PASS
+N51 | Quantity | '-0' | 0 to 99. | Rejected once; one correct receipt; PASS
+N52 | Quantity | '+1' | 0 to 99. | Rejected once; one correct receipt; PASS
+N53 | Quantity | '1.0' | 0 to 99. | Rejected once; one correct receipt; PASS
+N54 | Quantity | '1e0' | 0 to 99. | Rejected once; one correct receipt; PASS
+N55 | Quantity | '0x1' | 0 to 99. | Rejected once; one correct receipt; PASS
+N56 | Quantity | '1 0' | 0 to 99. | Rejected once; one correct receipt; PASS
+N57 | Quantity | '2147483648' | 0 to 99. | Rejected once; one correct receipt; PASS
+N58 | Quantity | '4294967296' | 0 to 99. | Rejected once; one correct receipt; PASS
+N59 | Quantity | '18446744073709551615' | 0 to 99. | Rejected once; one correct receipt; PASS
+N60 | Quantity | '18446744073709551616' | 0 to 99. | Rejected once; one correct receipt; PASS
+N61 | Quantity | [4096 ASCII digits] | 0 to 99. | Rejected once; one correct receipt; PASS
+N62 | Quantity | [empty line] | 0 to 99. | Rejected once; one correct receipt; PASS
+N63 | Quantity | [Unicode U+FF11] | 0 to 99. | Rejected once; one correct receipt; PASS
+N64 | Quantity | [Unicode U+0661] | 0 to 99. | Rejected once; one correct receipt; PASS
+N65 | Add or review | '3' | 0 to 2. | Rejected once; one correct receipt; PASS
+N66 | Add or review | '-1' | 0 to 2. | Rejected once; one correct receipt; PASS
+N67 | Add or review | '-0' | 0 to 2. | Rejected once; one correct receipt; PASS
+N68 | Add or review | '+1' | 0 to 2. | Rejected once; one correct receipt; PASS
+N69 | Add or review | '1.0' | 0 to 2. | Rejected once; one correct receipt; PASS
+N70 | Add or review | '1e0' | 0 to 2. | Rejected once; one correct receipt; PASS
+N71 | Add or review | '0x1' | 0 to 2. | Rejected once; one correct receipt; PASS
+N72 | Add or review | '1 0' | 0 to 2. | Rejected once; one correct receipt; PASS
+N73 | Add or review | '2147483648' | 0 to 2. | Rejected once; one correct receipt; PASS
+N74 | Add or review | '4294967296' | 0 to 2. | Rejected once; one correct receipt; PASS
+N75 | Add or review | '18446744073709551615' | 0 to 2. | Rejected once; one correct receipt; PASS
+N76 | Add or review | '18446744073709551616' | 0 to 2. | Rejected once; one correct receipt; PASS
+N77 | Add or review | [4096 ASCII digits] | 0 to 2. | Rejected once; one correct receipt; PASS
+N78 | Add or review | [empty line] | 0 to 2. | Rejected once; one correct receipt; PASS
+N79 | Add or review | [Unicode U+FF11] | 0 to 2. | Rejected once; one correct receipt; PASS
+N80 | Add or review | [Unicode U+0661] | 0 to 2. | Rejected once; one correct receipt; PASS
+N81 | Confirmation | '2' | 0 to 1. | Rejected once; one correct receipt; PASS
+N82 | Confirmation | '-1' | 0 to 1. | Rejected once; one correct receipt; PASS
+N83 | Confirmation | '-0' | 0 to 1. | Rejected once; one correct receipt; PASS
+N84 | Confirmation | '+1' | 0 to 1. | Rejected once; one correct receipt; PASS
+N85 | Confirmation | '1.0' | 0 to 1. | Rejected once; one correct receipt; PASS
+N86 | Confirmation | '1e0' | 0 to 1. | Rejected once; one correct receipt; PASS
+N87 | Confirmation | '0x1' | 0 to 1. | Rejected once; one correct receipt; PASS
+N88 | Confirmation | '1 0' | 0 to 1. | Rejected once; one correct receipt; PASS
+N89 | Confirmation | '2147483648' | 0 to 1. | Rejected once; one correct receipt; PASS
+N90 | Confirmation | '4294967296' | 0 to 1. | Rejected once; one correct receipt; PASS
+N91 | Confirmation | '18446744073709551615' | 0 to 1. | Rejected once; one correct receipt; PASS
+N92 | Confirmation | '18446744073709551616' | 0 to 1. | Rejected once; one correct receipt; PASS
+N93 | Confirmation | [4096 ASCII digits] | 0 to 1. | Rejected once; one correct receipt; PASS
+N94 | Confirmation | [empty line] | 0 to 1. | Rejected once; one correct receipt; PASS
+N95 | Confirmation | [Unicode U+FF11] | 0 to 1. | Rejected once; one correct receipt; PASS
+N96 | Confirmation | [Unicode U+0661] | 0 to 1. | Rejected once; one correct receipt; PASS
+
+03. Invalid confirmations followed by end of input or cancellation
+Expected: no checkout or receipt when no valid confirmation is given.
+N97 | Input '2', then EOF | One retry, cancellation, no receipt | PASS
+N98 | Input '2', then 0 | One retry, cancellation, no receipt | PASS
+N99 | Input '99', then EOF | One retry, cancellation, no receipt | PASS
+N100 | Input '99', then 0 | One retry, cancellation, no receipt | PASS
+N101 | Input '-0', then EOF | One retry, cancellation, no receipt | PASS
+N102 | Input '-0', then 0 | One retry, cancellation, no receipt | PASS
+N103 | Input '+1', then EOF | One retry, cancellation, no receipt | PASS
+N104 | Input '+1', then 0 | One retry, cancellation, no receipt | PASS
+N105 | Input '1.0', then EOF | One retry, cancellation, no receipt | PASS
+N106 | Input '1.0', then 0 | One retry, cancellation, no receipt | PASS
+N107 | Input '18446744073709551616', then EOF | One retry, cancellation, no receipt | PASS
+N108 | Input '18446744073709551616', then 0 | One retry, cancellation, no receipt | PASS
+
+04. Valid formats, quantity boundaries, and repeated attempts
+N109 | 001, spaces around 1, 003, a tab and 001, 02, 001 | Valid decimal choices; one correct receipt | PASS
+N110 | Confirmation 000 | Zero cancels; no receipt | PASS
+N111 | Crust 5, size 4, topping 7, quantity 1 | Correct 56.00 receipt | PASS
+N112 | Quantity 100, then 99 | 100 rejected; 99 priced at 2376.00; insufficient funds; no receipt | PASS
+N113 | Quantity 0 | Cancelled before checkout; no receipt | PASS
+N114 | 60 invalid confirmations followed by 1 | 60 retries; one correct receipt | PASS
+
+Additional scenarios: 114
+Invalid input and recovery cases across six prompts: 96
+The demo uses a sample balance and standalone receipt files. Group account and history integration were outside this test run.
+Overall result: PASS

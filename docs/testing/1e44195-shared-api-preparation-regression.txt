@@ -1,0 +1,174 @@
+SOE103 Group Project - Ordering Flow Regression Test Record
+Test date: 2026-11-27 (Asia/Shanghai)
+Branch: dev/Ziang.Yin
+Commit: 1e4419505596ea3290c4fd3cf604c5d7038fb352
+Scope: standalone ordering flow and checkout demo after the shared API preparation.
+Platform: Microsoft Windows NT 10.0.26200.0
+Compiler: gcc.exe (x86_64-posix-sjlj-rev0, Built by MinGW-W64 project) 8.1.0
+
+01. Strict build and independent module tests
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order.c -o <test executable>
+Observed: All 7 order test groups passed.
+The test order retains account ID 4294967373 and menu option ID 18446744073709551615 without truncation.
+Other cases cover cancellation, input recovery, insufficient funds, changed quotes, save failures, amount overflow, empty menus, and the cart limit.
+Result: PASS.
+
+02. Sample checkout, invalid input, cancellation, and receipt failures
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c examples/order_demo.c -o <demo executable>
+Expected: reject three malformed confirmations, save once after a valid confirmation, and save nothing on cancellation.
+Observed: three invalid inputs were rejected. One receipt was saved at 58.00 with 42.00 remaining. Cancellation saved nothing.
+  order_id,account_id,total_cents,balance_after_cents
+  1,1,5800,4200
+  pizza,size,topping,quantity,unit_price_cents
+  Thin and Crispy,12 inch,Margherita,2,2900
+Observed: a missing directory and an existing receipt both returned exit code 1 without a confirmation. The existing receipt retained its SHA-256 hash.
+Receipt SHA-256: 31B57AFB7CCA04B5C5FD1A7EC59D8B56675F47A17EA9BC9520C7AD02FBF77136
+Result: PASS.
+
+03. Complete menu pricing and receipt matrix
+Expected: one item for every crust, size, and topping combination matches the published price and saved balance.
+Evidence (crust, size, topping, total cents, remaining cents):
+  Thin and Crispy, 10 inch, Supreme, 2800, 7200
+  Thin and Crispy, 10 inch, Hawaiian, 2600, 7400
+  Thin and Crispy, 10 inch, Margherita, 2400, 7600
+  Thin and Crispy, 10 inch, BBQ Chicken, 2700, 7300
+  Thin and Crispy, 10 inch, Pepperoni, 2700, 7300
+  Thin and Crispy, 10 inch, Mushroom and Spinach, 2500, 7500
+  Thin and Crispy, 10 inch, Four Cheese, 2900, 7100
+  Thin and Crispy, 12 inch, Supreme, 3300, 6700
+  Thin and Crispy, 12 inch, Hawaiian, 3100, 6900
+  Thin and Crispy, 12 inch, Margherita, 2900, 7100
+  Thin and Crispy, 12 inch, BBQ Chicken, 3200, 6800
+  Thin and Crispy, 12 inch, Pepperoni, 3200, 6800
+  Thin and Crispy, 12 inch, Mushroom and Spinach, 3000, 7000
+  Thin and Crispy, 12 inch, Four Cheese, 3400, 6600
+  Thin and Crispy, 14 inch, Supreme, 3800, 6200
+  Thin and Crispy, 14 inch, Hawaiian, 3600, 6400
+  Thin and Crispy, 14 inch, Margherita, 3400, 6600
+  Thin and Crispy, 14 inch, BBQ Chicken, 3700, 6300
+  Thin and Crispy, 14 inch, Pepperoni, 3700, 6300
+  Thin and Crispy, 14 inch, Mushroom and Spinach, 3500, 6500
+  Thin and Crispy, 14 inch, Four Cheese, 3900, 6100
+  Thin and Crispy, 16 inch, Supreme, 4300, 5700
+  Thin and Crispy, 16 inch, Hawaiian, 4100, 5900
+  Thin and Crispy, 16 inch, Margherita, 3900, 6100
+  Thin and Crispy, 16 inch, BBQ Chicken, 4200, 5800
+  Thin and Crispy, 16 inch, Pepperoni, 4200, 5800
+  Thin and Crispy, 16 inch, Mushroom and Spinach, 4000, 6000
+  Thin and Crispy, 16 inch, Four Cheese, 4400, 5600
+  Hand Tossed, 10 inch, Supreme, 3300, 6700
+  Hand Tossed, 10 inch, Hawaiian, 3100, 6900
+  Hand Tossed, 10 inch, Margherita, 2900, 7100
+  Hand Tossed, 10 inch, BBQ Chicken, 3200, 6800
+  Hand Tossed, 10 inch, Pepperoni, 3200, 6800
+  Hand Tossed, 10 inch, Mushroom and Spinach, 3000, 7000
+  Hand Tossed, 10 inch, Four Cheese, 3400, 6600
+  Hand Tossed, 12 inch, Supreme, 3800, 6200
+  Hand Tossed, 12 inch, Hawaiian, 3600, 6400
+  Hand Tossed, 12 inch, Margherita, 3400, 6600
+  Hand Tossed, 12 inch, BBQ Chicken, 3700, 6300
+  Hand Tossed, 12 inch, Pepperoni, 3700, 6300
+  Hand Tossed, 12 inch, Mushroom and Spinach, 3500, 6500
+  Hand Tossed, 12 inch, Four Cheese, 3900, 6100
+  Hand Tossed, 14 inch, Supreme, 4300, 5700
+  Hand Tossed, 14 inch, Hawaiian, 4100, 5900
+  Hand Tossed, 14 inch, Margherita, 3900, 6100
+  Hand Tossed, 14 inch, BBQ Chicken, 4200, 5800
+  Hand Tossed, 14 inch, Pepperoni, 4200, 5800
+  Hand Tossed, 14 inch, Mushroom and Spinach, 4000, 6000
+  Hand Tossed, 14 inch, Four Cheese, 4400, 5600
+  Hand Tossed, 16 inch, Supreme, 4800, 5200
+  Hand Tossed, 16 inch, Hawaiian, 4600, 5400
+  Hand Tossed, 16 inch, Margherita, 4400, 5600
+  Hand Tossed, 16 inch, BBQ Chicken, 4700, 5300
+  Hand Tossed, 16 inch, Pepperoni, 4700, 5300
+  Hand Tossed, 16 inch, Mushroom and Spinach, 4500, 5500
+  Hand Tossed, 16 inch, Four Cheese, 4900, 5100
+  Pan Pizza, 10 inch, Supreme, 3600, 6400
+  Pan Pizza, 10 inch, Hawaiian, 3400, 6600
+  Pan Pizza, 10 inch, Margherita, 3200, 6800
+  Pan Pizza, 10 inch, BBQ Chicken, 3500, 6500
+  Pan Pizza, 10 inch, Pepperoni, 3500, 6500
+  Pan Pizza, 10 inch, Mushroom and Spinach, 3300, 6700
+  Pan Pizza, 10 inch, Four Cheese, 3700, 6300
+  Pan Pizza, 12 inch, Supreme, 4100, 5900
+  Pan Pizza, 12 inch, Hawaiian, 3900, 6100
+  Pan Pizza, 12 inch, Margherita, 3700, 6300
+  Pan Pizza, 12 inch, BBQ Chicken, 4000, 6000
+  Pan Pizza, 12 inch, Pepperoni, 4000, 6000
+  Pan Pizza, 12 inch, Mushroom and Spinach, 3800, 6200
+  Pan Pizza, 12 inch, Four Cheese, 4200, 5800
+  Pan Pizza, 14 inch, Supreme, 4600, 5400
+  Pan Pizza, 14 inch, Hawaiian, 4400, 5600
+  Pan Pizza, 14 inch, Margherita, 4200, 5800
+  Pan Pizza, 14 inch, BBQ Chicken, 4500, 5500
+  Pan Pizza, 14 inch, Pepperoni, 4500, 5500
+  Pan Pizza, 14 inch, Mushroom and Spinach, 4300, 5700
+  Pan Pizza, 14 inch, Four Cheese, 4700, 5300
+  Pan Pizza, 16 inch, Supreme, 5100, 4900
+  Pan Pizza, 16 inch, Hawaiian, 4900, 5100
+  Pan Pizza, 16 inch, Margherita, 4700, 5300
+  Pan Pizza, 16 inch, BBQ Chicken, 5000, 5000
+  Pan Pizza, 16 inch, Pepperoni, 5000, 5000
+  Pan Pizza, 16 inch, Mushroom and Spinach, 4800, 5200
+  Pan Pizza, 16 inch, Four Cheese, 5200, 4800
+  Whole Wheat, 10 inch, Supreme, 3500, 6500
+  Whole Wheat, 10 inch, Hawaiian, 3300, 6700
+  Whole Wheat, 10 inch, Margherita, 3100, 6900
+  Whole Wheat, 10 inch, BBQ Chicken, 3400, 6600
+  Whole Wheat, 10 inch, Pepperoni, 3400, 6600
+  Whole Wheat, 10 inch, Mushroom and Spinach, 3200, 6800
+  Whole Wheat, 10 inch, Four Cheese, 3600, 6400
+  Whole Wheat, 12 inch, Supreme, 4000, 6000
+  Whole Wheat, 12 inch, Hawaiian, 3800, 6200
+  Whole Wheat, 12 inch, Margherita, 3600, 6400
+  Whole Wheat, 12 inch, BBQ Chicken, 3900, 6100
+  Whole Wheat, 12 inch, Pepperoni, 3900, 6100
+  Whole Wheat, 12 inch, Mushroom and Spinach, 3700, 6300
+  Whole Wheat, 12 inch, Four Cheese, 4100, 5900
+  Whole Wheat, 14 inch, Supreme, 4500, 5500
+  Whole Wheat, 14 inch, Hawaiian, 4300, 5700
+  Whole Wheat, 14 inch, Margherita, 4100, 5900
+  Whole Wheat, 14 inch, BBQ Chicken, 4400, 5600
+  Whole Wheat, 14 inch, Pepperoni, 4400, 5600
+  Whole Wheat, 14 inch, Mushroom and Spinach, 4200, 5800
+  Whole Wheat, 14 inch, Four Cheese, 4600, 5400
+  Whole Wheat, 16 inch, Supreme, 5000, 5000
+  Whole Wheat, 16 inch, Hawaiian, 4800, 5200
+  Whole Wheat, 16 inch, Margherita, 4600, 5400
+  Whole Wheat, 16 inch, BBQ Chicken, 4900, 5100
+  Whole Wheat, 16 inch, Pepperoni, 4900, 5100
+  Whole Wheat, 16 inch, Mushroom and Spinach, 4700, 5300
+  Whole Wheat, 16 inch, Four Cheese, 5100, 4900
+  Cheese-Stuffed Crust, 10 inch, Supreme, 4000, 6000
+  Cheese-Stuffed Crust, 10 inch, Hawaiian, 3800, 6200
+  Cheese-Stuffed Crust, 10 inch, Margherita, 3600, 6400
+  Cheese-Stuffed Crust, 10 inch, BBQ Chicken, 3900, 6100
+  Cheese-Stuffed Crust, 10 inch, Pepperoni, 3900, 6100
+  Cheese-Stuffed Crust, 10 inch, Mushroom and Spinach, 3700, 6300
+  Cheese-Stuffed Crust, 10 inch, Four Cheese, 4100, 5900
+  Cheese-Stuffed Crust, 12 inch, Supreme, 4500, 5500
+  Cheese-Stuffed Crust, 12 inch, Hawaiian, 4300, 5700
+  Cheese-Stuffed Crust, 12 inch, Margherita, 4100, 5900
+  Cheese-Stuffed Crust, 12 inch, BBQ Chicken, 4400, 5600
+  Cheese-Stuffed Crust, 12 inch, Pepperoni, 4400, 5600
+  Cheese-Stuffed Crust, 12 inch, Mushroom and Spinach, 4200, 5800
+  Cheese-Stuffed Crust, 12 inch, Four Cheese, 4600, 5400
+  Cheese-Stuffed Crust, 14 inch, Supreme, 5000, 5000
+  Cheese-Stuffed Crust, 14 inch, Hawaiian, 4800, 5200
+  Cheese-Stuffed Crust, 14 inch, Margherita, 4600, 5400
+  Cheese-Stuffed Crust, 14 inch, BBQ Chicken, 4900, 5100
+  Cheese-Stuffed Crust, 14 inch, Pepperoni, 4900, 5100
+  Cheese-Stuffed Crust, 14 inch, Mushroom and Spinach, 4700, 5300
+  Cheese-Stuffed Crust, 14 inch, Four Cheese, 5100, 4900
+  Cheese-Stuffed Crust, 16 inch, Supreme, 5500, 4500
+  Cheese-Stuffed Crust, 16 inch, Hawaiian, 5300, 4700
+  Cheese-Stuffed Crust, 16 inch, Margherita, 5100, 4900
+  Cheese-Stuffed Crust, 16 inch, BBQ Chicken, 5400, 4600
+  Cheese-Stuffed Crust, 16 inch, Pepperoni, 5400, 4600
+  Cheese-Stuffed Crust, 16 inch, Mushroom and Spinach, 5200, 4800
+  Cheese-Stuffed Crust, 16 inch, Four Cheese, 5600, 4400
+Result: PASS. All 140 combinations matched.
+
+Overall result: PASS
+The shared account, order history, and storage transaction interface were outside the scope of this run.
