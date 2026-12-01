@@ -1,103 +1,57 @@
-# pizza_order
+# Pizza Ordering System
 
-## Customer ordering and checkout
+SOE103 五人小组 C11 项目。仓库地址：<https://github.com/XiaoruChang/pizza_order>。
 
-The ordering module lets a customer select a pizza crust, size, topping, and quantity. Each order supports up to 20 items, with 1 to 99 pizzas per item. The customer sees the unit price and subtotal for each line, followed by the order total. Enter `0` at any prompt to cancel. End of input also cancels the order. The module stores and calculates money in integer cents.
+## 从这里开始
 
-### Source and test files
+1. 所有人直接使用 `include/` 中同一版本的公共头文件，不自行重复定义公共结构或更改函数签名。
+2. 阅读 [公共接口清单](docs/public-api.md)，确认分工、金额、权限、错误码、保存和内存所有权约定。
+3. 使用 [组员开发提示词](docs/teamwork.md)，填写个人分支、本地目录、任务和验收标准后交给自己的编程助手执行。
+4. 在 `dev/<姓名或用户名>` 开发并提交到 `main` 的 PR，默认由组长审查和合并。
 
-| File | Purpose |
+## 当前 main 的范围
+
+当前发布的是公共接口基线：12 个公共头文件、接口规则、协作说明和独立编译检查。
+`src/result.c` 已实现错误码说明函数；其余业务函数（包括 `app.h`、`sales.h` 的声明）
+尚无实现合入本分支，不能把头文件编译通过视为完整业务完成。
+
+`AppState` 暂为不透明类型。负责公共存储与整合的成员需先与账户、订单、余额成员
+统一私有状态结构和事务辅助接口，其他成员不能各自定义不同的 `struct AppState`。
+相关业务实现通过后续成员 PR 合入。
+
+## 分工与文件
+
+| 分工 | 公共接口 |
 | --- | --- |
-| [order_flow.h](src/order_flow.h) | Standalone order types and the menu and checkout callback contracts |
-| [order_flow.c](src/order_flow.c) | Cart input, validation, pricing, order review, and confirmation |
-| [order_demo.c](examples/order_demo.c) | Runnable C entry point, sample prices and balance, and CSV checkout |
-| [test_order.c](tests/test_order.c) | Independent tests of the ordering flow |
-| [test_order_demo.c](tests/test_order_demo.c) | Tests of receipt write and close failures |
+| 成员 1：账户 | `account.h` |
+| 成员 2：菜单和价格 | `menu.h`、`pricing.h` |
+| 成员 3：订单 | `order.h` |
+| 成员 4：余额和历史 | `wallet.h`、`history.h` |
+| 成员 5：统计和整合 | `app.h`、`sales.h`、公共存储和输入 |
+| 全组共享 | `models.h`、`result.h`、`storage.h`、`input.h` |
 
-### Run the ordering demo in VS Code
+## 检查公共接口
 
-From the repository root, open a PowerShell terminal and run these commands.
-
-```powershell
-$demoExe = Join-Path $env:TEMP 'pizza-order-demo.exe'
-$receipt = Join-Path $env:TEMP ('pizza-receipt-' + [guid]::NewGuid().ToString('N') + '.csv')
-gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c examples/order_demo.c -o $demoExe
-if ($LASTEXITCODE -eq 0) { & $demoExe $receipt }
-```
-
-Enter `1`, `2`, `3`, `2`, `2`, and `1`, pressing Enter after each choice. This orders two 12-inch Margherita pizzas on a thin and crispy crust for 58.00. After confirmation, run `Get-Content -LiteralPath $receipt` to view the saved receipt.
-
-Each demo run starts with a sample balance of 100.00. A successful checkout writes one order and the remaining balance to a new CSV receipt. Use a new receipt path for each run.
-
-| Crust | Base price |
-| --- | ---: |
-| 1. Thin and Crispy | 20.00 |
-| 2. Hand Tossed | 25.00 |
-| 3. Pan Pizza | 28.00 |
-| 4. Whole Wheat | 27.00 |
-| 5. Cheese-Stuffed Crust | 32.00 |
-
-| Size | Surcharge |
-| --- | ---: |
-| 1. 10 inch | 0.00 |
-| 2. 12 inch | 5.00 |
-| 3. 14 inch | 10.00 |
-| 4. 16 inch | 15.00 |
-
-| Topping | Surcharge |
-| --- | ---: |
-| 1. Supreme | 8.00 |
-| 2. Hawaiian | 6.00 |
-| 3. Margherita | 4.00 |
-| 4. BBQ Chicken | 7.00 |
-| 5. Pepperoni | 7.00 |
-| 6. Mushroom and Spinach | 5.00 |
-| 7. Four Cheese | 9.00 |
-
-For letters, decimals, signed numbers, out-of-range choices, and overlong input, the program displays the valid range and repeats the current prompt. Only a valid `1` at the confirmation prompt attempts checkout.
-
-### Standalone flow and team integration
-
-The standalone demo calls `order_flow_run` with sample menu options and callbacks. The private `order_flow.h` types use 64-bit unsigned IDs and signed integer cents. The team API reserves `include/order.h` for its shared business types and functions.
-
-- `quote` looks up the selected combination and its unit price. If the combination is unavailable, the customer can choose again.
-- `checkout` receives the account ID, item IDs, quantities, confirmed unit prices, and order total. The integrated callback must revalidate the quoted prices, check the balance, and record the debit and order together. On success, it returns the saved order ID. Insufficient funds, a price change, or a save failure must leave the balance and order history unchanged. Copy any order data the callback needs to retain before returning.
-
-The team adapter will bind `AppServices.place_order`. It will match the incoming account ID against the stored customer session, read menu options through `menu_list`, and build an order draft. It will display the quote from `order_quote` and call `order_submit` only after confirmation. A changed quote requires a new confirmation. The team's order implementation also supplies `order_get`, `order_export_sales`, and `order_sales_snapshot_free`.
-
-Implementing and linking these functions requires the team's canonical headers and the shared private storage transaction interface. The final integration check must verify that the order, the balance debit, and the next order ID are committed together and that an unsuccessful write preserves the previous state.
-
-### Run module tests in VS Code
-
-From the repository root, run the following in PowerShell. The test executable is built in the system temporary directory.
+需要 CMake 3.20+ 和 C11 编译器。Windows MinGW 示例，在仓库根目录执行：
 
 ```powershell
-$orderTest = Join-Path $env:TEMP 'pizza-order-tests.exe'
-gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order.c -o $orderTest
-if ($LASTEXITCODE -eq 0) { & $orderTest }
+cmake -S contracts -B build/contracts -G "MinGW Makefiles"
+cmake --build build/contracts
 ```
 
-The expected result is `All 7 order test groups passed.` The tests cover multi-item totals, invalid input and retries at each step, cancellation, end of input, insufficient funds, price changes, save failures, amount overflow, empty menus, and the order size limit.
+Linux/macOS 或 MSVC 可省略生成器参数，并使用相应工具链。
+此检查会逐个重复包含 12 个头文件，并以两种顺序组合包含全部头文件，
+同时构建错误码说明静态库。开启严格编译警告并视为错误。
+它验证公共声明可编译，尚不包含业务运行测试。
 
-### Run receipt failure tests
+后续若根目录已有完整系统的 `CMakeLists.txt`，还需按该实现的说明构建系统并运行测试；
+添加自己的源文件时同步维护对应构建目标。
 
-These tests inject a write failure after the receipt file has been opened and a separate failure when closing it. Both cases check that checkout leaves the balance and confirmation ID unchanged and removes the incomplete receipt.
+## 主要业务约定
 
-```powershell
-$failureTest = Join-Path $env:TEMP 'pizza-receipt-tests.exe'
-$writePath = Join-Path $env:TEMP ('pizza-write-' + [guid]::NewGuid() + '.csv')
-$closePath = Join-Path $env:TEMP ('pizza-close-' + [guid]::NewGuid() + '.csv')
-gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc src/order_flow.c tests/test_order_demo.c -o $failureTest
-if ($LASTEXITCODE -eq 0) { & $failureTest $writePath $closePath }
-```
-
-### Saved test records
-
-| Tested commit | Record | Coverage |
-| --- | --- | --- |
-| `647a09f` | [Numeric input and recovery](docs/testing/647a09f-numeric-input.txt) | 114 additional scenarios, including 96 invalid inputs across six prompts |
-| `647a09f` | [Subtotals and receipt failures](docs/testing/647a09f-subtotals-and-receipt-failures.txt) | Multi-line subtotals, a successful CSV checkout, and two injected file failures |
-| `1e44195` | [Shared API preparation regression](docs/testing/1e44195-shared-api-preparation-regression.txt) | 64-bit IDs, 140 menu combinations, and checkout after the standalone interface refactor |
-| `7037078` | [Baseline checkout](docs/testing/7037078-baseline-checkout.txt) | Confirmation, cancellation, quantity and cart limits, file errors, and the original 140-combination pricing run |
-
-These records cover the standalone ordering flow and demo. The shared account, order history, and storage transaction still require integration testing.
+- 金额使用整数分，成功的业务修改在返回前保存。
+- 客户只能操作本人账户与订单；经理修改操作要求经理会话。
+- 订单与扣款由订单模块统一提交；充值与结算不能各自保存一半状态。
+- 历史订单保存成交时的名称和价格；统计使用历史实收小计。
+- 公共函数声明、类型或业务含义需要变更时，先说明对其他成员的影响并协调。
+- 不提交密码、密钥、本地配置、运行数据和构建产物。
