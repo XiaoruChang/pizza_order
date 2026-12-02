@@ -67,6 +67,23 @@ Visual Studio 多配置生成器使用上述 `--config Debug` 和 `-C Debug`。
 
 ## 必须协调与补齐的内容
 
+已检查主仓库 `main`、`dev/XiaoruChang` 及全部现有 PR（2026-12-02）：
+
+- [PR #2：账户模块](https://github.com/XiaoruChang/pizza_order/pull/2)，
+  来源 `FrankDebruyne508/pizza_order` 的 `dev/Jiabao.Gao25`，受查提交
+  `64483410206fb4b0a84fbb1f4939c7ed9d15f2b8`。
+  `src/account_private.h` 定义 `AccountStore` 和 `account_backend_read/clone/commit/dispose`，
+  但正式后端没有实现，文档明确要求存储成员接入；不能将测试后端当成真实持久化。
+- [PR #3：下单模块](https://github.com/XiaoruChang/pizza_order/pull/3)，
+  来源 `2351475383-ux/pizza_order` 的 `dev/Ziang.Yin`，受查提交
+  `466c4bda0d6b573bc80e9d95aa23eb819910e914`。
+  这是使用 `OrderFlowServices` 回调的独立流程；PR 仍为 Draft，
+  明确列出共享事务与正式余额、历史适配待联调，没有历史订单枚举后端。
+- `dev/XiaoruChang` 的 `docs/integration.md` 说明菜单适配与销售快照口径，
+  没有定义 `AppState`、完整状态提交或客户历史存储接口。
+
+上述未合并 PR 中的接口可作为成员协调的依据，不能推定已经完成真实存储集成。
+
 1. 成员 5 与成员 1/3/4 提供同一套私有状态与事务约定：如何读取当前客户、
    构建候选状态、在候选中调整余额、提交与释放；保存失败时必须保留原内存与原文件。
 2. 成员 3/5 提供只读订单遍历或按客户查询的内部接口。不能使用经理销售快照冒充客户历史，
