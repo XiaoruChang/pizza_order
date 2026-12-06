@@ -98,3 +98,8 @@ MSVC 可使用默认生成器，运行 `ctest --test-dir build -C Debug --output
 所有目标开启严格编译警告并视为错误。`ctest` 覆盖统计口径、金额/数量溢出、异常快照、
 角色隔离、功能分发、登录失败、输入校验、快照释放，以及两个可执行程序的实际运行。
 实际执行结果和剩余验收阻塞见 `docs/part5-report.md`。
+## 账户模块状态
+
+账户业务逻辑已经按 `include/account.h` 和 `docs/public-api.md` 实现，使用
+`src/account_private.h` 与存储层协作。当前仓库还没有 `AppState`/`storage_*` 的正式实现，
+因此测试使用独立后端验证账户行为；存储成员接入时需要实现同一私有接口并补充关闭后重开的持久化测试。
