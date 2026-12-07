@@ -84,11 +84,8 @@ static void init_state(AppState *state)
 {
     memset(state, 0, sizeof(*state));
     state->accounts.next_account_id = 1;
-    state->accounts.next_salt = 1;
     strcpy(state->accounts.manager_username, "manager");
-    state->accounts.manager_salt = 99;
-    state->accounts.manager_digest =
-        account_password_digest("manager-pass", state->accounts.manager_salt);
+    if (credential_create("manager-pass", &state->accounts.manager_credential) != RESULT_OK) abort();
     state->accounts.manager_configured = true;
 }
 
@@ -149,7 +146,7 @@ static int test_registration_and_login(void)
           RESULT_OK);
     CHECK(strcmp(customer.profile.name, "Jiabao Gao") == 0);
     CHECK(account_backend_read(&state, NULL) == RESULT_INVALID_ARGUMENT);
-    CHECK(state.accounts.customers[0].password_digest != 0);
+    CHECK(state.accounts.customers[0].credential.iterations == CREDENTIAL_ITERATIONS);
     account_logout(&stale);
     CHECK(stale.account_id == 0 && stale.role == SESSION_NONE);
     dispose_store(&state.accounts);

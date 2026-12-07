@@ -58,36 +58,6 @@ static bool valid_login(const char *username)
     return valid_text(username, PIZZA_LOGIN_CAPACITY);
 }
 
-static bool constant_time_equal(uint64_t left, uint64_t right)
-{
-    uint64_t difference = left ^ right;
-
-    difference |= difference >> 32;
-    difference |= difference >> 16;
-    difference |= difference >> 8;
-    return (difference & UINT64_C(0xff)) == 0;
-}
-
-uint64_t account_password_digest(const char *password, uint64_t salt)
-{
-    uint64_t hash = UINT64_C(1469598103934665603) ^ salt;
-    size_t i;
-    unsigned int round;
-
-    for (round = 0; round < 4; ++round) {
-        for (i = 0; password[i] != '\0'; ++i) {
-            hash ^= (unsigned char)password[i];
-            hash *= UINT64_C(1099511628211);
-            hash ^= hash >> 29;
-        }
-        hash ^= hash >> 33;
-        hash *= UINT64_C(0xff51afd7ed558ccd);
-        hash ^= hash >> 33;
-        hash += UINT64_C(0x9e3779b97f4a7c15) + round;
-    }
-    return hash;
-}
-
 static AccountRecord *find_customer(AccountStore *store, AccountId account_id)
 {
     size_t i;
@@ -216,8 +186,7 @@ static Result add_customer_to_store(AccountStore *store,
     Result result;
 
     if (store->next_account_id == 0 ||
-        store->next_account_id == UINT64_MAX || store->next_salt == 0 ||
-        store->next_salt == UINT64_MAX) {
+        store->next_account_id == UINT64_MAX) {
         return RESULT_OVERFLOW;
     }
     result = reserve_customer(store);
@@ -229,9 +198,8 @@ static Result add_customer_to_store(AccountStore *store,
     customer->account_id = store->next_account_id++;
     customer->profile = registration->profile;
     customer->balance_cents = 0;
-    customer->password_salt = store->next_salt++;
-    customer->password_digest =
-        account_password_digest(registration->password, customer->password_salt);
+    result = credential_create(registration->password, &customer->credential);
+    if (result != RESULT_OK) return result;
     customer->active = true;
     ++store->customer_count;
     *out_account_id = customer->account_id;
@@ -293,12 +261,9 @@ Result account_login_customer(const AppState *state, AccountId account_id,
         return result;
     }
     customer = find_customer_const(store, account_id);
-    if (customer == NULL ||
-        !constant_time_equal(customer->password_digest,
-                             account_password_digest(password,
-                                                    customer->password_salt))) {
-        return RESULT_AUTH_FAILED;
-    }
+    if (customer == NULL) return RESULT_AUTH_FAILED;
+    result = credential_verify(password, &customer->credential);
+    if (result != RESULT_OK) return result;
     if (!customer->active) {
         return RESULT_ACCOUNT_INACTIVE;
     }
@@ -329,13 +294,10 @@ Result account_login_manager(const AppState *state, const char *username,
     if (result != RESULT_OK) {
         return result;
     }
-    if (!store->manager_configured ||
-        strcmp(store->manager_username, username) != 0 ||
-        !constant_time_equal(store->manager_digest,
-                             account_password_digest(password,
-                                                    store->manager_salt))) {
+    if (!store->manager_configured || strcmp(store->manager_username, username) != 0)
         return RESULT_AUTH_FAILED;
-    }
+    result = credential_verify(password, &store->manager_credential);
+    if (result != RESULT_OK) return result;
     out_session->account_id = 0;
     out_session->role = SESSION_MANAGER;
     return RESULT_OK;

@@ -2,7 +2,7 @@
 #define __USE_MINGW_ANSI_STDIO 1
 #endif
 
-#include <assert.h>
+#include "test_support.h"
 #include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -26,7 +26,7 @@ static int receipt_fclose(FILE *file)
 {
     int result = fclose(file);
     ++closes;
-    assert(result == 0);
+    CHECK(result == 0);
     if (fail_close) {
         failure_injected = true;
         return EOF;
@@ -57,14 +57,14 @@ static void check_failed_checkout(const char *path)
 
     failure_injected = false;
     closes = 0;
-    assert(demo_checkout(&account, &order, &confirmation_id) ==
+    CHECK(demo_checkout(&account, &order, &confirmation_id) ==
            ORDER_FLOW_CHECKOUT_FAILED);
-    assert(failure_injected && closes == 1);
-    assert(account.balance_cents == 10000);
-    assert(confirmation_id == 42);
+    CHECK(failure_injected && closes == 1);
+    CHECK(account.balance_cents == 10000);
+    CHECK(confirmation_id == 42);
 
     FILE *receipt = fopen(path, "rb");
-    assert(receipt == NULL && errno == ENOENT);
+    CHECK(receipt == NULL && errno == ENOENT);
 }
 
 int main(int argc, char *argv[])

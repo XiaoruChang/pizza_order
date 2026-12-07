@@ -55,7 +55,8 @@ Result pricing_quote(const AppState *state, const PizzaConfig *config,
     if (state == NULL || config == NULL || out_quote == NULL) {
         return RESULT_INVALID_ARGUMENT;
     }
-    if (quantity == 0 || quantity > (uint32_t)PIZZA_MAX_LINE_QUANTITY) {
+    if (quantity > (uint32_t)PIZZA_MAX_LINE_QUANTITY) return RESULT_CAPACITY_EXCEEDED;
+    if (quantity == 0) {
         return RESULT_INVALID_INPUT;
     }
     result = load_option(state, config->crust_id, MENU_CRUST, &crust_price);

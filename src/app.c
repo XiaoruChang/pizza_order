@@ -1,4 +1,5 @@
 #include "app.h"
+#include "input.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -9,30 +10,15 @@
 static int read_choice(FILE *input, FILE *output, int maximum)
 {
     char line[64];
-    char *end;
-    long value;
+    uint64_t value;
+    Result result;
     fputs("> ", output);
-    if (fflush(output) != 0 || fgets(line, sizeof(line), input) == NULL) {
+    if (fflush(output) != 0) {
         return -1;
     }
-    if (strchr(line, '\n') == NULL && !feof(input)) {
-        int ch;
-        while ((ch = fgetc(input)) != '\n' && ch != EOF) {
-            /* Drain the entire line rather than treating its tail as input. */
-        }
-        return -2;
-    }
-    errno = 0;
-    value = strtol(line, &end, 10);
-    if (end == line || errno == ERANGE) {
-        return -2;
-    }
-    while (isspace((unsigned char)*end)) {
-        ++end;
-    }
-    if (*end != '\0' || value < 0 || value > maximum) {
-        return -2;
-    }
+    result = input_read_line(input, line, sizeof(line));
+    if (result == RESULT_END_OF_INPUT || result == RESULT_IO_ERROR) return -1;
+    if (result != RESULT_OK || input_parse_u64(line, 0, (uint64_t)maximum, &value) != RESULT_OK) return -2;
     return (int)value;
 }
 

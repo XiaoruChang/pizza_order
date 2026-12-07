@@ -86,7 +86,7 @@ static int test_argument_and_input_checks(void)
 
     CHECK(pricing_quote(&state, &config, 0, &quote) == RESULT_INVALID_INPUT);
     CHECK(pricing_quote(&state, &config, PIZZA_MAX_LINE_QUANTITY + 1u, &quote) ==
-          RESULT_INVALID_INPUT);
+          RESULT_CAPACITY_EXCEEDED);
     CHECK(quote.menu_revision == 111);
 
     config = make_config(0, SIZE_ID, TOPPING_ID);

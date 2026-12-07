@@ -13,7 +13,7 @@
     } \
 } while (0)
 
-static void read_output(FILE *stream, char *buffer, size_t capacity)
+static inline void read_output(FILE *stream, char *buffer, size_t capacity)
 {
     size_t count;
     CHECK(fflush(stream) == 0);
