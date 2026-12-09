@@ -31,6 +31,10 @@ typedef struct {
      * invalid snapshots. On failure the provider cleans up. Bind both hooks. */
     int (*load_orders)(void *context, const SalesOrder **orders, size_t *count);
     void (*release_orders)(void *context, const SalesOrder *orders, size_t count);
+    /* Optional notification after a successful login's menu ends, including
+     * logout and EOF/stream errors. Clear the adapter's authentication state
+     * before returning; no input or output is required. */
+    void (*logout)(void *context);
 } AppServices;
 
 /* Missing authentication denies entry. Customer IDs must be nonzero.

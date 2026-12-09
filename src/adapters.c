@@ -124,6 +124,11 @@ static int login_manager(void *raw, FILE *input, FILE *output)
     credential_wipe(password, sizeof(password));
     report(output, result); return result == RESULT_OK ? 0 : 1;
 }
+static void logout(void *raw)
+{
+    AdapterContext *context = raw;
+    account_logout(&context->session);
+}
 static Result customer_match(AdapterContext *context, const AppSession *session)
 {
     Customer customer;
@@ -369,6 +374,7 @@ void adapters_init(AdapterContext *context, AppState *state, AppServices *servic
     services->show_balance = show_balance; services->deposit = deposit; services->order_history = order_history;
     services->edit_profile = edit_profile; services->manage_menu = manage_menu; services->manage_customers = manage_customers;
     services->load_orders = load_orders; services->release_orders = release_orders;
+    services->logout = logout;
 }
 void adapters_clear(AdapterContext *context)
 {

@@ -29,8 +29,35 @@ static void run_adapter(AdapterContext *context, AppServices *services, const ch
     CHECK(fputs(script, input) >= 0); rewind(input);
     CHECK(app_run(input, output, services) == 0);
     CHECK(context->snapshot.orders == NULL);
+    CHECK(context->session.role == SESSION_NONE && context->session.account_id == 0);
     CHECK(fclose(input) == 0 && fclose(output) == 0);
 }
+
+static int logout_probes;
+static int check_logged_out(void *raw, FILE *input, FILE *output)
+{
+    AdapterContext *context = raw;
+    Money balance = -1;
+    (void)input; (void)output;
+    /* Invoked from the main menu, before another login or adapters_clear. */
+    CHECK(context->session.role == SESSION_NONE && context->session.account_id == 0);
+    CHECK(wallet_get_balance(context->state, &context->session, &balance) == RESULT_PERMISSION_DENIED);
+    ++logout_probes;
+    return 0;
+}
+
+static void test_adapter_logout(AdapterContext *context, AppServices *services)
+{
+    AppAction registration = services->register_customer;
+    services->register_customer = check_logged_out;
+    run_adapter(context, services, "1\n1\ncustomer-pass\n0\n3\n0\n");
+    run_adapter(context, services, "2\nmanager\nmanager-pass\n0\n3\n0\n");
+    CHECK(logout_probes == 2);
+    services->register_customer = registration;
+    run_adapter(context, services, "1\n1\ncustomer-pass\n"); /* EOF in customer menu. */
+    run_adapter(context, services, "2\nmanager\nmanager-pass\n"); /* EOF in manager menu. */
+}
+
 int main(int argc, char **argv)
 {
     AppState *state = NULL, *other = NULL;
@@ -152,6 +179,7 @@ int main(int argc, char **argv)
     CHECK(wallet_get_balance(state, &customer, &balance) == RESULT_OK && balance == 600);
     CHECK(history_list_orders(state, &customer, NULL, 0, &count) == RESULT_OK && count == 2);
     adapters_init(&context, state, &services);
+    test_adapter_logout(&context, &services);
     run_adapter(&context, &services, "1\n1\ncustomer-pass\n3\n100\n2\n4\n0\n2\nmanager\nmanager-pass\n3\n0\n0\n");
     CHECK(wallet_get_balance(state, &customer, &balance) == RESULT_OK && balance == 10600);
     adapters_clear(&context);

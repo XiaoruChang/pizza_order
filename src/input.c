@@ -11,8 +11,8 @@ Result input_read_line(FILE *input, char *buffer, size_t capacity)
     size_t length = 0;
     int ch, last = 0;
     bool invalid = false;
+    if (buffer != NULL && capacity > 0) buffer[0] = '\0';
     if (input == NULL || buffer == NULL || capacity < 2) return RESULT_INVALID_ARGUMENT;
-    buffer[0] = '\0';
     while ((ch = fgetc(input)) != EOF && ch != '\n') {
         if (ch == 0) invalid = true;
         if (length < capacity - 1) buffer[length] = (char)ch;

@@ -170,13 +170,14 @@ v1 将 `Supreme/Hawaiian/Margherita/BBQ Chicken` 等视为口味方案，映射�
 
 ## 4. 与已有 AppServices 对接
 
-保留现有 `AppServices`、`AppSession` 和 `SalesResult`，不改现有回调签名。新业务 `Session` 含角色信息，旧 `AppSession` 只传客户编号；适配器的私有上下文保存 `AppState *` 和真实业务会话。
+保留现有 `AppServices`、`AppSession` 和 `SalesResult`，不改现有回调签名；在 `AppServices` 末尾追加可选的 `logout` 回调。新业务 `Session` 含角色信息，旧 `AppSession` 只传客户编号；适配器的私有上下文保存 `AppState *` 和真实业务会话。
 
 | 现有回调 | 适配到的新接口 |
 | --- | --- |
 | `register_customer` | 读取资料和密码 → `account_register` |
 | `login_customer` | 清除上下文旧会话 → `account_login_customer` → 成功时填写 `AppSession.account_id` |
 | `login_manager` | 清除上下文旧会话 → `account_login_manager` |
+| `logout` | `account_logout`，立即清空上下文会话 |
 | `edit_profile` | `account_get_customer` → 读取新资料 → `account_update_profile` |
 | `manage_customers` | `account_list_customers`、`account_get_customer`、`account_add_customer`、`account_update_profile`、`account_set_active` |
 | `manage_menu` | `menu_list`、`menu_get`、`menu_add`、`menu_update`、`menu_set_available`，含价格管理 |
@@ -187,7 +188,7 @@ v1 将 `Supreme/Hawaiian/Margherita/BBQ Chicken` 等视为口味方案，映射�
 | `load_orders` | 验证上下文经理会话 → `order_export_sales`，保留快照至配对释放 |
 | `release_orders` | 验证为当前借出快照 → `order_sales_snapshot_free` |
 
-适配器检查传入的 `AppSession.account_id` 与上下文客户会话匹配。每次登录尝试先清空旧会话，不能沿用上次客户或经理身份；程序退出时也清理上下文会话。现有菜单没有独立注销回调，若以后需要精确的会话注销通知，再扩展菜单接入层。
+适配器检查传入的 `AppSession.account_id` 与上下文客户会话匹配。每次登录尝试先清空旧会话，不能沿用上次客户或经理身份。每次成功登录后离开客户或经理菜单（选择注销、EOF 或流错误），菜单层在返回主菜单或结束运行前调用一次 `logout(context)`；客户菜单的局部 `AppSession` 也会清零。正式适配器必须绑定此回调并立即调用 `account_logout`；程序退出时仍保留兜底清理。无持久会话的演示或测试服务可将 `logout` 保留为 NULL。
 
 快照适配器不能提前释放或在释放前重复覆盖快照。失败时将 `Result` 转为现有回调的非零返回值，错误说明可使用 `result_message`；不能把 `Result` 当成 `SalesResult` 强制转换。只有 `RESULT_OK` 映射为回调成功的 `0`。
 

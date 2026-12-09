@@ -131,6 +131,8 @@ int app_run(FILE *input, FILE *output, const AppServices *services)
                 fputs("Customer login failed.\n", output);
             } else {
                 customer_menu(input, output, services, &session);
+                session.account_id = 0;
+                if (services->logout != NULL) services->logout(services->context);
             }
         } else if (choice == 2) {
             if (services->login_manager == NULL) {
@@ -139,6 +141,7 @@ int app_run(FILE *input, FILE *output, const AppServices *services)
                 fputs("Manager login failed.\n", output);
             } else {
                 manager_menu(input, output, services);
+                if (services->logout != NULL) services->logout(services->context);
             }
         } else if (choice == 3) {
             run_action(services->register_customer, services, input, output);

@@ -5,6 +5,8 @@ typedef struct {
     int registrations;
     int customer_logins;
     int manager_logins;
+    int active_role;
+    int logouts;
     int customer_actions[5];
     int manager_actions[2];
     int deny_customer;
@@ -39,6 +41,7 @@ static int register_customer(void *context, FILE *input, FILE *output)
     Fake *fake = context;
     (void)input;
     (void)output;
+    CHECK(fake->active_role == 0);
     ++fake->registrations;
     return fake->fail_action;
 }
@@ -53,6 +56,7 @@ static int login_customer(void *context, FILE *input, FILE *output, AppSession *
     if (!fake->zero_account && !(fake->omit_second_account && fake->customer_logins > 1)) {
         session->account_id = 42;
     }
+    if (!fake->deny_customer && session->account_id != 0) fake->active_role = 1;
     return fake->deny_customer;
 }
 
@@ -62,7 +66,16 @@ static int login_manager(void *context, FILE *input, FILE *output)
     (void)input;
     (void)output;
     ++fake->manager_logins;
+    if (!fake->deny_manager) fake->active_role = 2;
     return fake->deny_manager;
+}
+
+static void logout(void *context)
+{
+    Fake *fake = context;
+    CHECK(fake->active_role != 0);
+    fake->active_role = 0;
+    ++fake->logouts;
 }
 
 static int customer_action(void *context, const AppSession *session, int index)
@@ -147,6 +160,7 @@ static AppServices services_for(Fake *fake)
     services.manage_customers = manage_customers;
     services.load_orders = load_orders;
     services.release_orders = release_orders;
+    services.logout = logout;
     return services;
 }
 
@@ -245,6 +259,25 @@ static void test_missing_modules(void)
     CHECK(strstr(text, "Module not connected.") != NULL);
 }
 
+static void test_logout_lifecycle(void)
+{
+    Fake fake;
+    AppServices services;
+    char text[32768];
+    init_fake(&fake);
+    services = services_for(&fake);
+    run_script(&services, "1\n0\n3\n2\n0\n3\n0\n", text, sizeof(text));
+    CHECK(fake.logouts == 2 && fake.active_role == 0 && fake.registrations == 2);
+    run_script(&services, "1\n", text, sizeof(text));
+    CHECK(fake.logouts == 3 && fake.active_role == 0);
+    run_script(&services, "2\n", text, sizeof(text));
+    CHECK(fake.logouts == 4 && fake.active_role == 0);
+    fake.deny_customer = 1;
+    fake.deny_manager = 1;
+    run_script(&services, "1\n2\n0\n", text, sizeof(text));
+    CHECK(fake.logouts == 4 && fake.active_role == 0);
+}
+
 static void test_snapshot_lifecycle_and_refresh(void)
 {
     Fake fake;
@@ -317,9 +350,10 @@ int main(void)
     test_routing();
     test_authentication_and_role_isolation();
     test_missing_modules();
+    test_logout_lifecycle();
     test_snapshot_lifecycle_and_refresh();
     test_input_and_callback_errors();
     test_output_failure();
-    puts("app: 6 scenario groups passed");
+    puts("app: 7 scenario groups passed");
     return 0;
 }
