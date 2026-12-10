@@ -10,6 +10,7 @@
 #include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -166,10 +167,31 @@ static int edit_profile(void *raw, const AppSession *session, FILE *input, FILE 
     if (result == RESULT_OK) fputs("Profile saved.\n", output);
     return report(output, result);
 }
+static bool format_local_time(Timestamp timestamp, char *buffer, size_t capacity)
+{
+    time_t seconds = (time_t)timestamp;
+    struct tm local;
+    if (timestamp < 0 || (Timestamp)seconds != timestamp) return false;
+#ifdef _WIN32
+    if (localtime_s(&local, &seconds) != 0) return false;
+#else
+    {
+        const struct tm *converted = localtime(&seconds);
+        if (converted == NULL) return false;
+        local = *converted;
+    }
+#endif
+    return strftime(buffer, capacity, "%Y-%m-%d %H:%M:%S", &local) != 0;
+}
 static void print_order(FILE *output, const Order *order)
 {
+    char local_time[32];
     size_t i;
-    fprintf(output, "Order # %" PRIu64 " | UTC timestamp: %" PRId64 " | Total: ", order->order_id, order->created_at_utc);
+    /* UTC remains the storage format; only the displayed value is local. */
+    fprintf(output, "Order # %" PRIu64 " | Local time: ", order->order_id);
+    fputs(format_local_time(order->created_at_utc, local_time, sizeof(local_time))
+          ? local_time : "Unavailable", output);
+    fputs(" | Total: ", output);
     print_money(output, order->total_cents); fputc('\n', output);
     for (i = 0; i < order->line_count; ++i) {
         const OrderLine *line = &order->lines[i];
