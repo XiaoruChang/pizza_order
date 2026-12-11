@@ -130,6 +130,7 @@ static void logout(void *raw)
     AdapterContext *context = raw;
     account_logout(&context->session);
 }
+/* Match the menu session to the identity authenticated by the adapter. */
 static Result customer_match(AdapterContext *context, const AppSession *session)
 {
     Customer customer;
@@ -337,6 +338,7 @@ static OrderFlowResult flow_checkout(void *raw, const OrderFlowCart *cart, uint6
     result = order_quote(context->state, &draft, &quote);
     if (result == RESULT_OPTION_UNAVAILABLE) return ORDER_FLOW_PRICE_CHANGED;
     if (result != RESULT_OK) return ORDER_FLOW_CHECKOUT_FAILED;
+    /* Recheck the revision and prices the customer saw before submitting. */
     if (quote.menu_revision != context->order_revision || quote.total_cents != cart->total_cents) return ORDER_FLOW_PRICE_CHANGED;
     for (i = 0; i < quote.line_count; ++i)
         if (quote.lines[i].unit_price_cents != cart->items[i].unit_price_cents) return ORDER_FLOW_PRICE_CHANGED;
@@ -373,6 +375,7 @@ static int place_order(void *raw, const AppSession *session, FILE *input, FILE *
     if (result != RESULT_OK) return report(output, result);
     return flow == ORDER_FLOW_SAVED || flow == ORDER_FLOW_CANCELLED ? 0 : 1;
 }
+/* Lend the manager's snapshot to app.c until release_orders is called. */
 static int load_orders(void *raw, const SalesOrder **orders, size_t *count)
 {
     AdapterContext *context = raw;

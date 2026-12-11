@@ -125,6 +125,7 @@ static Result read_store(const AppState *state, const AccountStore **out_store)
     return result;
 }
 
+/* Prepare account updates in a copy until storage accepts the commit. */
 static Result clone_store(const AppState *state, AccountStore *out_store)
 {
     Result result;
@@ -237,6 +238,7 @@ Result account_register(AppState *state,
     return result;
 }
 
+/* Clear the output session before validation so failed logins leave it empty. */
 Result account_login_customer(const AppState *state, AccountId account_id,
                               const char *password, Session *out_session)
 {
@@ -310,6 +312,7 @@ void account_logout(Session *session)
     }
 }
 
+/* Expose profile, balance and status while keeping credentials private. */
 static void copy_customer(Customer *out_customer,
                           const AccountRecord *customer)
 {
@@ -439,6 +442,7 @@ Result account_add_customer(AppState *state, const Session *manager,
     return result;
 }
 
+/* Deactivation keeps the account ID, balance and order records. */
 Result account_set_active(AppState *state, const Session *manager,
                           AccountId account_id, bool active)
 {

@@ -331,6 +331,7 @@ static void encode_state(Codec *codec, AppState *state)
     }
 }
 
+/* Write a sibling temporary file and publish it after a successful flush and close. */
 static Result persist(AppState *state, const char *path, bool create, AppState *faults)
 {
     size_t length = strlen(path);
@@ -409,6 +410,7 @@ Result state_commit(AppState *state, AppState *candidate)
     result = storage_validate(candidate);
     if (result == RESULT_OK) result = persist(candidate, state->data_path, false, state);
     if (result != RESULT_OK) return result;
+    /* Transfer ownership after persistence succeeds, then free the old records. */
     old = *state;
     *state = *candidate; state->data_path = old.data_path;
     candidate->accounts = old.accounts; candidate->menu = old.menu; candidate->orders = old.orders;
@@ -423,6 +425,7 @@ Result account_backend_commit(AppState *state, AccountStore *candidate)
     AccountStore old;
     Result result;
     if (state == NULL || candidate == NULL) return RESULT_INVALID_ARGUMENT;
+    /* Validate and save the full shop with the candidate account records. */
     view = *state; view.accounts = *candidate;
     result = storage_validate(&view);
     if (result == RESULT_OK) result = persist(&view, state->data_path, false, state);

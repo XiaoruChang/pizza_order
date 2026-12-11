@@ -11,6 +11,7 @@ int main(int argc, char **argv)
     int status;
     if (argc > 2) { fputs("Usage: pizza_order [data-file]\n", stderr); return 2; }
     result = storage_open(&config, &state);
+    /* Create a shop only when its data file is missing. */
     if (result == RESULT_NOT_FOUND) {
         char username[PIZZA_LOGIN_CAPACITY], password[PIZZA_PASSWORD_MAX_BYTES + 1] = {0};
         ManagerSetup setup = {username, password};

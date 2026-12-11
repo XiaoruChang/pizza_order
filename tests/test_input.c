@@ -2,6 +2,7 @@
 #include "test_support.h"
 #include "app.h"
 
+/* Count callbacks to detect malformed input that triggers an action. */
 static int calls;
 static int registration(void *context, FILE *input, FILE *output)
 {

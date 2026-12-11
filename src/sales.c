@@ -98,6 +98,7 @@ SalesResult sales_report_build(const SalesOrder *orders, size_t count,
                 error = SALES_INVALID_DATA;
                 goto fail;
             }
+            /* Keep renamed flavours in one group by matching their stable ID. */
             for (k = 0; k < result.pizza_count; ++k) {
                 if (result.pizzas[k].pizza_id == line->pizza_id) {
                     break;
@@ -118,6 +119,7 @@ SalesResult sales_report_build(const SalesOrder *orders, size_t count,
                 goto fail;
             }
             result.quantity += line->quantity;
+            /* The historical subtotal already includes the line quantity. */
             result.revenue_cents += line->revenue_cents;
             pizza->quantity += line->quantity;
             pizza->revenue_cents += line->revenue_cents;

@@ -80,6 +80,7 @@ Result account_backend_commit(AppState *state, AccountStore *candidate)
     return RESULT_OK;
 }
 
+/* Supply an in-memory account backend for the account API checks. */
 static void init_state(AppState *state)
 {
     memset(state, 0, sizeof(*state));

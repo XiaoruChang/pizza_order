@@ -27,6 +27,7 @@ Result order_quote(const AppState *state, const OrderDraft *draft, OrderQuote *o
         result = pricing_quote(state, &source->config, source->quantity, &price);
         if (result != RESULT_OK) return result;
         if (price.menu_revision != quote.menu_revision) return RESULT_QUOTE_CHANGED;
+        /* Capture the names and prices that will appear in order history. */
         line->config = source->config; line->quantity = source->quantity;
         line->unit_price_cents = price.unit_price_cents; line->subtotal_cents = price.subtotal_cents;
         result = menu_get(state, source->config.crust_id, &option);
@@ -86,6 +87,7 @@ Result order_submit(AppState *state, const Session *customer, const OrderDraft *
     if (state->order_count >= SIZE_MAX / sizeof(Order)) return RESULT_NO_MEMORY;
     now = time(NULL);
     if (now < 0) return RESULT_IO_ERROR;
+    /* Stage the paid order, debit and next order ID in one candidate state. */
     result = state_clone(state, &candidate);
     if (result != RESULT_OK) return result;
     orders = realloc(candidate->orders, (candidate->order_count + 1) * sizeof(*orders));
@@ -132,6 +134,7 @@ Result history_list_orders(const AppState *state, const Session *customer, Order
         return RESULT_INVALID_ARGUMENT;
     result = state_require_customer(state, customer);
     if (result != RESULT_OK) return result;
+    /* Count this customer's orders first so callers can allocate the result. */
     for (i = 0; i < state->order_count; ++i)
         if (state->orders[i].customer_id == customer->account_id) ++required;
     if (out == NULL) { *out_count = required; return RESULT_OK; }
@@ -139,6 +142,7 @@ Result history_list_orders(const AppState *state, const Session *customer, Order
     for (i = 0; i < state->order_count; ++i) {
         size_t position = written;
         if (state->orders[i].customer_id != customer->account_id) continue;
+        /* Keep the copied orders in newest-first order. */
         while (position > 0 && out[position - 1].order_id < state->orders[i].order_id) {
             out[position] = out[position - 1]; --position;
         }
@@ -182,6 +186,7 @@ Result order_export_sales(const AppState *state, const Session *manager, SalesSn
         default: order_sales_snapshot_free(&snapshot); return RESULT_INVALID_DATA;
         }
         for (j = 0; j < source->line_count; ++j) {
+            /* Group by flavour ID and use the sale subtotal with quantity included. */
             lines[j].pizza_id = source->lines[j].config.topping_id;
             memcpy(lines[j].pizza_name, source->lines[j].topping_name, sizeof(lines[j].pizza_name));
             lines[j].quantity = source->lines[j].quantity; lines[j].revenue_cents = source->lines[j].subtotal_cents;

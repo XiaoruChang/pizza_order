@@ -1,6 +1,7 @@
 #include "sales.h"
 #include "test_support.h"
 
+/* Compare report totals with the subtotals stored on paid orders. */
 static void test_totals_and_historical_prices(void)
 {
     const SalesLine first[] = {

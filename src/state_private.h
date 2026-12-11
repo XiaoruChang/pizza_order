@@ -16,6 +16,7 @@ struct AppState {
     unsigned int fail_next_write;
     unsigned int fail_next_replace;
 };
+/* Stage a copy and transfer its ownership on a successful commit. */
 Result state_clone(const AppState *state, AppState **out);
 Result state_commit(AppState *state, AppState *candidate);
 AccountRecord *state_find_customer(AppState *state, AccountId id);

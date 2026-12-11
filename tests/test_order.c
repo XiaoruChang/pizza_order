@@ -20,6 +20,7 @@ typedef struct {
     OrderFlowCart saved_order;
 } Fixture;
 
+/* Fixed options and a large account ID exercise the standalone cart flow. */
 static const uint64_t test_account_id = UINT64_C(4294967373);
 static const OrderFlowOption pizzas[] = {{10, "Thin and Crispy"},
                                        {UINT64_MAX, "Hand Tossed"}};

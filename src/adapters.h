@@ -3,6 +3,7 @@
 #include "app.h"
 #include "order.h"
 #include "storage.h"
+/* Session and snapshot ownership for the terminal callbacks. */
 typedef struct {
     AppState *state;
     Session session;

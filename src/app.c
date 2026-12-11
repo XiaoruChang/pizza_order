@@ -130,6 +130,7 @@ int app_run(FILE *input, FILE *output, const AppServices *services)
                        session.account_id == 0) {
                 fputs("Customer login failed.\n", output);
             } else {
+                /* Clear both the menu identity and the adapter session on exit. */
                 customer_menu(input, output, services, &session);
                 session.account_id = 0;
                 if (services->logout != NULL) services->logout(services->context);

@@ -1,5 +1,6 @@
 #include "result.h"
 
+/* Shared error text for terminal messages. */
 const char *result_message(Result result)
 {
     switch (result) {

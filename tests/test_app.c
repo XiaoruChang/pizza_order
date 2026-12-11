@@ -144,6 +144,7 @@ static void release_orders(void *context, const SalesOrder *orders, size_t count
     CHECK(orders == ((fake->invalid_snapshot || fake->empty_snapshot) ? NULL : &fake->order));
 }
 
+/* Use fake callbacks to check terminal routing and session handling. */
 static AppServices services_for(Fake *fake)
 {
     AppServices services = {0};

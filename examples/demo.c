@@ -1,5 +1,6 @@
 #include "app.h"
 
+/* Fixed historical sales for the in-memory manager demonstration. */
 static const SalesLine first_lines[] = {
     {2, "Hawaiian", 2, 6500},
     {1, "Margherita", 1, 2500}

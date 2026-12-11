@@ -12,6 +12,7 @@ Result wallet_deposit(AppState *state, const Session *customer, Money amount, Mo
     result = state_require_customer(state, customer);
     if (result != RESULT_OK) return result;
     if (amount <= 0) return RESULT_INVALID_INPUT;
+    /* Credit the copy so a failed save preserves the live balance. */
     result = account_backend_clone(state, &candidate);
     if (result != RESULT_OK) return result;
     for (i = 0; i < candidate.customer_count; ++i)

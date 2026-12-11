@@ -13,6 +13,7 @@ Result input_read_line(FILE *input, char *buffer, size_t capacity)
     bool invalid = false;
     if (buffer != NULL && capacity > 0) buffer[0] = '\0';
     if (input == NULL || buffer == NULL || capacity < 2) return RESULT_INVALID_ARGUMENT;
+    /* Drain the whole line so rejected input cannot reach the next prompt. */
     while ((ch = fgetc(input)) != EOF && ch != '\n') {
         if (ch == 0) invalid = true;
         if (length < capacity - 1) buffer[length] = (char)ch;
@@ -56,6 +57,7 @@ Result input_parse_money(const char *text, Money *out_cents)
         if (whole > ((uint64_t)INT64_MAX / 100 - digit) / 10) return RESULT_OVERFLOW;
         whole = whole * 10 + digit;
     } while (*text >= '0' && *text <= '9');
+    /* Parse the decimal fraction directly in cents to avoid rounding. */
     if (*text == '.') {
         ++text;
         if (*text < '0' || *text > '9') return RESULT_INVALID_INPUT;

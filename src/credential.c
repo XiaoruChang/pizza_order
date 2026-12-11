@@ -11,10 +11,12 @@
 
 void credential_wipe(void *data, size_t size)
 {
+    /* Volatile writes keep the wipe from being optimized away. */
     volatile unsigned char *bytes = data;
     while (size-- != 0) *bytes++ = 0;
 }
 
+/* Both platforms derive the same PBKDF2-HMAC-SHA256 verifier. */
 static Result derive(const char *password, const Credential *record,
                      unsigned char digest[32])
 {
@@ -66,6 +68,7 @@ Result credential_verify(const char *password, const Credential *record)
     if (password == NULL || record == NULL) return RESULT_INVALID_ARGUMENT;
     result = derive(password, record, digest);
     if (result != RESULT_OK) return result;
+    /* Compare every byte before deciding whether the password matches. */
     for (i = 0; i < sizeof(digest); ++i) difference |= digest[i] ^ record->digest[i];
     credential_wipe(digest, sizeof(digest));
     return difference == 0 ? RESULT_OK : RESULT_AUTH_FAILED;

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #define CREDENTIAL_ITERATIONS UINT32_C(600000)
+/* Persistent password verifier with a per-record salt. */
 typedef struct {
     uint32_t iterations;
     unsigned char salt[16];

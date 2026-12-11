@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* One-shot failure and call count for checking menu commits in isolation. */
 static Result next_commit_failure = RESULT_OK;
 static unsigned int commit_calls = 0;
 

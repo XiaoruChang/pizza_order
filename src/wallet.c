@@ -15,6 +15,7 @@ Result wallet_get_balance(const AppState *state, const Session *customer,
         return RESULT_PERMISSION_DENIED;
     }
 
+    /* Read the current account status as well as its balance. */
     result = account_get_customer(state, customer, customer->account_id,
                                   &account);
     if (result != RESULT_OK) {
