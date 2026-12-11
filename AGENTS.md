@@ -2,7 +2,7 @@
 
 ## 开发入口
 
-- 先阅读 README.md、docs/public-api.md 和 docs/teamwork.md。
+- 先阅读 README.md 和 docs/public-api.md。
 - 公共接口的编译依据是 include/ 中的 .h 文件；文档解释行为和实现责任。
 - 直接包含这些头文件，不复制公共类型到自己的源文件中，不自行更改签名、金额单位或错误码含义。
 - 新业务函数只处理参数和结果，键盘交互放到 AppServices 适配层。

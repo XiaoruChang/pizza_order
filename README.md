@@ -63,4 +63,4 @@ cmake --build build/contracts
 
 The group developed on personal Git branches and integrated the work through five pull requests into `main`. The team keeps credentials, runtime data, local configuration and build outputs out of Git.
 
-See the [public API contract](docs/public-api.md), [integration notes](docs/integration.md), [verification scope](docs/local-integration.md) and [team workflow](docs/teamwork.md). The module reports under `docs/` and the logs in `docs/testing/` identify the revisions they tested.
+See the [public API contract](docs/public-api.md), [integration notes](docs/integration.md) and [verification scope](docs/local-integration.md). The module reports under `docs/` and the logs in `docs/testing/` identify the revisions they tested.
